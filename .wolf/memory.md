@@ -1303,3 +1303,9 @@
 | 11:44 | Added 16 Google Fonts for authors: EXTRA_FONTS in text-overlay.ts -> one CDN stylesheet in layout; compositor map derived; pickers preview font; Flutter resolveFontStyle uses GoogleFonts.getFont (mobile + mobile-release); contract builtinSupported extended | text-overlay.ts, image-compositing.ts, layout.tsx, PropertyPanel.tsx, BookStyleDrawer.tsx, mobile-compat-contract.json, text_overlay_utils.dart x2 | tsc/eslint/vitest 65 + flutter overlay tests pass | ~25k |
 | 22:17 | newsletter workflow: scripts/newsletter-sync.mjs (users -> Resend segment), runbook in shared playbook doc | scripts/newsletter-sync.mjs | local dry run ok; prod blocked (IPv6 direct host, send-only key) | ~4k |
 | 07:41 | opened GitHub issue #55 for newsletter workflow | - | https://github.com/asp2131/Storia/issues/55 | ~1k |
+
+## Session: 2026-11-29 12:12
+
+| Time | Action | File(s) | Outcome | ~Tokens |
+|------|--------|---------|---------|--------|
+| 12:40 | Word-anchored SFX: prototype on Hat Trickster p3 (take2 approved), then Studio feature on feat/narration-sfx — pages.narration_sfx migration, sfx route, SfxPanel, re-bake hooks in TTS+recording routes, storage-gc refs | sfx.ts, sfxCues.ts, sfx/route.ts, SfxPanel.tsx, AudioLibraryPanel.tsx, generate-overlay-narration, narration-recording, storage-gc.mjs, schema.prisma | tests 46/46, tsc+eslint clean; not committed; prod migration pending | ~60k |

@@ -10,6 +10,7 @@ import {
   synthesizeSpeechWithTimestamps,
 } from "@/lib/elevenlabs";
 import { stitchAudioTracks } from "@/lib/audio-stitcher";
+import { bakePageSfx } from "@/lib/narration/sfx";
 
 type OverlayNarrationItem = {
   overlayElementId: string;
@@ -293,6 +294,12 @@ export async function POST(request: NextRequest) {
               combinedTimestamps as unknown as Prisma.InputJsonValue,
           },
         });
+        // Re-apply word-anchored SFX on the new narration; the mix becomes the page narration.
+        try {
+          stitchedUrl = (await bakePageSfx(page.id)).narrationUrl ?? stitchedUrl;
+        } catch (err) {
+          console.error("[generate-overlay-narration] SFX re-bake failed, keeping dry narration:", err);
+        }
       }
     } else if (ordered.length > 0) {
       combinedTimestamps = ordered.flatMap((track) => track.wordTimestamps);

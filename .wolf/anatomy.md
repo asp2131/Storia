@@ -1169,6 +1169,9 @@
 - `overlayEditorStore.ts` — Zustand state/actions for overlay elements, selection, undo/redo, dirty flags, autosave status, and container measurements. (~377 tok)
 - `public/landing/girl-on-cloud.png` — Hand-drawn girl with moon headphones reading on a cloud; transparent PNG cropped via ffmpeg (800x713), floats in landing CTA section (~0 tok)
 - `src/contexts/sortFilesByName.test.ts` — natural filename-sort test for batch illustration upload (~150 tok)
+- `src/lib/narration/sfx.ts` — server: `bakePageSfx(pageId, cues?)` mixes word-anchored SFX into page narration (ffmpeg, updates narration_url + narration assignment, stores pages.narration_sfx), `generateSoundEffect()` ElevenLabs /v1/sound-generation. Re-exports sfxCues. (~1100 tok)
+- `src/lib/narration/sfxCues.ts` — client-safe cue model: SfxCue type, resolveCueTimes (re-finds word by text), buildMixFilter, parseCues (storage-URL allowlist, clamps), dryNarrationUrl. (~900 tok)
+- `src/lib/narration/sfxCues.test.ts` — unit tests for cue resolution, filter graph, SSRF guard, dry/wet source. (~600 tok)
 - `src/lib/narration/transcode.test.ts` — real-ffmpeg test: Opus-in-fMP4 and WAV in, MP3 out; rejects non-audio. (~300 tok)
 - `src/lib/narration/transcode.ts` — `transcodeToMp3(buffer)` → `{audio, durationSeconds}`; ffmpeg-static, temp files, mono 128k CBR MP3 with no Xing/ID3 so duration = bytes*8/bitrate. Used by the Studio narration-recording route. (~450 tok)
 
@@ -1181,3 +1184,6 @@
 - `prisma/migrations/20261124120000_user_default_text_style/migration.sql` — adds nullable `user.default_text_style` JSONB. (~60 tok)
 - `src/app/apple-icon.png` — 180px touch icon (Loratone headshot on white). `src/app/favicon.ico` regenerated 16/32/48 from the same headshot.
 - `public/storia-landing/hat-trickster-cover.webp` — Hat Trickster shelf cover (848x1200).
+
+- `src/app/api/admin/books/[id]/pages/[pageNumber]/sfx/route.ts` — GET words+cues, POST {prompt,seconds} → 2 SFX takes uploaded to books/<id>/sfx, PUT {cues} → bakePageSfx. (~900 tok)
+- `src/components/editor/SfxPanel.tsx` — Audio tab "Sound effects": word chips from narration timestamps, prompt → takes → Use, Quiet/Medium/Loud, Earlier/Later nudge, Play page. (~2000 tok)

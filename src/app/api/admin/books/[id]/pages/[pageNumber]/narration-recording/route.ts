@@ -6,6 +6,7 @@ import { alignRecording } from "@/lib/narration/alignRecording";
 import { buildPageReferenceWords } from "@/lib/narration/referenceWords";
 import { MAX_RECORDING_SECONDS, removeRecordings, uploadRecording } from "@/lib/narration/storage";
 import { transcodeToMp3 } from "@/lib/narration/transcode";
+import { bakePageSfx } from "@/lib/narration/sfx";
 
 // Uploads may be uncompressed WAV; everything is stored as ~1 MB/min MP3.
 const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
@@ -133,8 +134,16 @@ export async function POST(request: NextRequest, context: RouteContext) {
       throw error;
     }
 
+    // Re-apply word-anchored SFX on the new recording; the mix becomes the page narration.
+    let liveUrl = audioUrl;
+    try {
+      liveUrl = (await bakePageSfx(page.id)).narrationUrl ?? audioUrl;
+    } catch (err) {
+      console.error("[narration-recording] SFX re-bake failed, keeping dry recording:", err);
+    }
+
     return NextResponse.json({
-      url: audioUrl,
+      url: liveUrl,
       wordTimestamps: alignment.timestamps,
       alignmentStatus: alignment.status,
       durationMs,

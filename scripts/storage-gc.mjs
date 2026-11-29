@@ -75,7 +75,7 @@ const referenced = new Set()
 const add = (v) => { const p = toPath(v); if (p) referenced.add(p) }
 
 const [pages, books, assignments, overlays, pronunciations, soundscapes, userNarrations] = await Promise.all([
-  all('pages', 'image_url,composited_image_url,composited_image_path,narration_url,word_pronunciations'),
+  all('pages', 'image_url,composited_image_url,composited_image_path,narration_url,word_pronunciations,narration_sfx'),
   all('books', 'id,cover_url,pdf_url'),
   all('page_audio_assignments', 'audio_url'),
   all('page_overlay_narrations', 'audio_url'),
@@ -89,8 +89,10 @@ const [pages, books, assignments, overlays, pronunciations, soundscapes, userNar
 for (const p of pages) {
   add(p.image_url); add(p.composited_image_url); add(p.composited_image_path); add(p.narration_url)
   // word_pronunciations is jsonb and embeds audio URLs of its own
-  if (p.word_pronunciations) {
-    const text = JSON.stringify(p.word_pronunciations)
+  // word_pronunciations and narration_sfx (dry narration + SFX takes) are jsonb with URLs of their own
+  for (const json of [p.word_pronunciations, p.narration_sfx]) {
+    if (!json) continue
+    const text = JSON.stringify(json)
     for (const m of text.matchAll(new RegExp(`${BUCKET}/[^"\\\\ ]+`, 'g'))) add(m[0])
   }
 }

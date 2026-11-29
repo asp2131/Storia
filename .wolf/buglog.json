@@ -3488,6 +3488,39 @@
       "related_bugs": [],
       "occurrences": 1,
       "last_seen": "2026-11-25T07:51:11"
+    },
+    {
+      "id": "bug-201",
+      "timestamp": "2026-11-29T18:32:53Z",
+      "error_message": "ElevenLabs sound-generation 401: The API key you used is missing the permission sound_generation",
+      "file": "src/lib/narration/sfx.ts",
+      "root_cause": "ELEVENLABS_API_KEY was scoped to TTS/alignment only",
+      "fix": "User enabled sound_generation on the key in the ElevenLabs dashboard; prod Vercel key needs the same permission",
+      "tags": [
+        "elevenlabs",
+        "sfx",
+        "permissions",
+        "env"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-29T18:32:53Z"
+    },
+    {
+      "id": "bug-202",
+      "timestamp": "2026-11-29T18:32:53Z",
+      "error_message": "sfxCues.test: expected [780, null] got [780, 0] for cue word \"it's\" vs narration \"It\u2019s\"",
+      "file": "src/lib/narration/sfxCues.test.ts",
+      "root_cause": "Test expectation wrong: normalizeWord strips punctuation so straight/curly apostrophes match (desired)",
+      "fix": "Corrected expectation to [780, 0]",
+      "tags": [
+        "sfx",
+        "test",
+        "normalize"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-29T18:32:53Z"
     }
   ]
 }

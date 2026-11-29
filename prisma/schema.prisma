@@ -103,6 +103,8 @@ model pages {
   image_url                 String?                     @db.VarChar(255)
   narration_url             String?                     @db.VarChar(255)
   narration_timestamps      Json?
+  /// { dryUrl, wetUrl, cues[] } — word-anchored SFX baked into narration_url
+  narration_sfx             Json?
   word_pronunciations       Json?
   illustration_prompt       String?
   text_overlay              Json?
