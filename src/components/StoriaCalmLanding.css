@@ -825,6 +825,31 @@
   transform: translateY(-1px);
 }
 
+.storia-calm .nav-social {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--sl-border);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--sl-ink);
+  transition: border-color 0.2s, color 0.2s, transform 0.2s;
+}
+
+.storia-calm .nav-social:hover {
+  border-color: var(--sl-accent);
+  color: var(--sl-accent);
+  transform: translateY(-1px);
+}
+
+/* ponytail: icons crowd the links below ~1000px; ≤900px the menu sheet lists them */
+@media (max-width: 1000px) {
+  .storia-calm .nav-social {
+    display: none;
+  }
+}
+
 .storia-calm .nav-news-dot {
   width: 8px;
   height: 8px;

@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { Instagram, Linkedin } from "lucide-react";
 
 const WEB_APP_URL = "https://app.loratone.com/#/intro";
 
@@ -10,6 +11,11 @@ const NAV_LINKS = [
   { href: "/#how", label: "How it works" },
   { href: "/#about", label: "About us" },
   { href: "/#start", label: "For schools & SLPs" },
+];
+
+const SOCIAL_LINKS = [
+  { href: "https://www.instagram.com/loratone.app/", label: "Instagram", Icon: Instagram },
+  { href: "https://www.linkedin.com/company/loratone-literacy/", label: "LinkedIn", Icon: Linkedin },
 ];
 
 export function SiteNav({ solid = false }: { solid?: boolean }) {
@@ -34,6 +40,18 @@ export function SiteNav({ solid = false }: { solid?: boolean }) {
         ))}
       </div>
       <div className="nav-right">
+        {SOCIAL_LINKS.map(({ href, label, Icon }) => (
+          <a
+            key={href}
+            className="nav-social"
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Loratone on ${label}`}
+          >
+            <Icon size={18} aria-hidden="true" />
+          </a>
+        ))}
         <Link href="/whats-new" className="nav-news">
           <span className="nav-news-dot" aria-hidden="true" />
           What&apos;s new
@@ -84,6 +102,13 @@ export function SiteNav({ solid = false }: { solid?: boolean }) {
               Try Loratone
             </a>
           </li>
+          {SOCIAL_LINKS.map(({ href, label }) => (
+            <li key={href}>
+              <a href={href} target="_blank" rel="noopener noreferrer" onClick={closeMenu}>
+                {label}
+              </a>
+            </li>
+          ))}
         </ul>
       </dialog>
     </nav>
