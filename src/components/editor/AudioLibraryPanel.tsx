@@ -25,13 +25,14 @@ import {
 import { ElementInspectorPanel } from "@/components/editor/ElementInspectorPanel";
 import { PronunciationPanel } from "@/components/editor/PronunciationPanel";
 import { NarrationPanel } from "@/components/editor/NarrationPanel";
+import { SfxPanel } from "@/components/editor/SfxPanel";
 
 export function AudioLibraryPanel() {
   const params = useParams();
   const bookId = params.id as string;
   const { selectedVoiceId, voiceSettings } = useNarrationContext();
   const audioLibrary = useAudioLibraryContext();
-  const { localPages, activeView } = usePageManagerContext();
+  const { localPages, activeView, activePage } = usePageManagerContext();
 
   const {
     libraryLoading,
@@ -131,6 +132,8 @@ export function AudioLibraryPanel() {
           {visibleTab === "audio" && (
             <div className="editor-pop space-y-6">
               <NarrationPanel onDeleteNarration={() => handleDeleteAudio("narration")} />
+
+              <SfxPanel key={activePage} bookId={bookId} pageNumber={activePage} />
 
               {/* ── Ambient Soundscape ───────────────────────────────── */}
               <div className="space-y-3">
