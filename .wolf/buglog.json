@@ -3521,6 +3521,42 @@
       "related_bugs": [],
       "occurrences": 1,
       "last_seen": "2026-11-29T18:32:53Z"
+    },
+    {
+      "id": "bug-203",
+      "timestamp": "2026-11-30T18:20:00Z",
+      "error_message": "GET/POST /api/admin/books/2/pages/1/notes 404 (HTML) in local next dev; sfx/overlay-text also 404",
+      "file": "next dev (Turbopack)",
+      "root_cause": "Turbopack inferred /Users/akinpound as workspace root (stray ~/package-lock.json) and failed to route nested [pageNumber] API routes",
+      "fix": "Run local dev with `npx next dev --webpack -p 3000`; routes return 401/200 as expected",
+      "tags": [
+        "turbopack",
+        "next16",
+        "local-dev",
+        "404",
+        "routing"
+      ],
+      "related_bugs": [],
+      "occurrences": 1,
+      "last_seen": "2026-11-30T18:20:00Z"
+    },
+    {
+      "id": "bug-204",
+      "timestamp": "2026-11-30T18:20:00Z",
+      "error_message": "Notes panel showed 'No notes yet.' when the notes GET failed",
+      "file": "src/components/editor/NotesPanel.tsx",
+      "root_cause": "useQuery data defaulted to [] so a load error rendered as an empty list",
+      "fix": "Render loadError.message before the empty state",
+      "tags": [
+        "notes",
+        "react-query",
+        "error-handling"
+      ],
+      "related_bugs": [
+        "bug-203"
+      ],
+      "occurrences": 1,
+      "last_seen": "2026-11-30T18:20:00Z"
     }
   ]
 }

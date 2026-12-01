@@ -1309,3 +1309,4 @@
 | Time | Action | File(s) | Outcome | ~Tokens |
 |------|--------|---------|---------|--------|
 | 12:40 | Word-anchored SFX: prototype on Hat Trickster p3 (take2 approved), then Studio feature on feat/narration-sfx — pages.narration_sfx migration, sfx route, SfxPanel, re-bake hooks in TTS+recording routes, storage-gc refs | sfx.ts, sfxCues.ts, sfx/route.ts, SfxPanel.tsx, AudioLibraryPanel.tsx, generate-overlay-narration, narration-recording, storage-gc.mjs, schema.prisma | tests 46/46, tsc+eslint clean; not committed; prod migration pending | ~60k |
+| 18:20 | Page collaboration notes: page_notes table+migration, notes route+test, NotesPanel as 4th right-panel tab (Notes) | schema.prisma, 20261130120000_page_notes, notes/route.ts, NotesPanel.tsx, AudioLibraryPanel.tsx | tests pass, tsc+eslint clean, verified in browser (post/⌘↵/delete/page switch); not committed; prod migration pending | ~45k |

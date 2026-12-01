@@ -15,6 +15,7 @@ import {
   Pause,
   Play,
   Layers,
+  StickyNote,
   Upload,
 } from "lucide-react";
 import {
@@ -26,6 +27,7 @@ import { ElementInspectorPanel } from "@/components/editor/ElementInspectorPanel
 import { PronunciationPanel } from "@/components/editor/PronunciationPanel";
 import { NarrationPanel } from "@/components/editor/NarrationPanel";
 import { SfxPanel } from "@/components/editor/SfxPanel";
+import { NotesPanel } from "@/components/editor/NotesPanel";
 
 export function AudioLibraryPanel() {
   const params = useParams();
@@ -96,7 +98,7 @@ export function AudioLibraryPanel() {
   };
   // Text styling happens on the canvas, so selecting a box never changes tabs:
   // Audio can narrate just the selected box.
-  const [visibleTab, selectTab] = useState<"element" | "audio" | "words">("element");
+  const [visibleTab, selectTab] = useState<"element" | "audio" | "words" | "notes">("element");
 
   return (
     <>
@@ -108,6 +110,7 @@ export function AudioLibraryPanel() {
               { id: "element" as const, label: "Layers", icon: Layers },
               { id: "audio" as const, label: "Audio", icon: Headphones },
               { id: "words" as const, label: "Words", icon: BookOpen },
+              { id: "notes" as const, label: "Notes", icon: StickyNote },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -119,7 +122,7 @@ export function AudioLibraryPanel() {
                     : "text-zinc-500 hover:bg-white/60 hover:text-zinc-700"
                 }`}
               >
-                <tab.icon className="w-3.5 h-3.5" />
+                <tab.icon className="h-3.5 w-3.5 shrink-0 max-[1180px]:hidden" />
                 {tab.label}
               </button>
             ))}
@@ -128,6 +131,8 @@ export function AudioLibraryPanel() {
 
         <div className="editor-scroll flex-1 space-y-5 overflow-y-auto px-4 pb-6 pt-1">
           {visibleTab === "element" && <ElementInspectorPanel />}
+
+          {visibleTab === "notes" && <NotesPanel key={activePage} bookId={bookId} pageNumber={activePage} />}
 
           {visibleTab === "audio" && (
             <div className="editor-pop space-y-6">
