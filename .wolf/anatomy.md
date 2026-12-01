@@ -1186,4 +1186,7 @@
 - `public/storia-landing/hat-trickster-cover.webp` — Hat Trickster shelf cover (848x1200).
 
 - `src/app/api/admin/books/[id]/pages/[pageNumber]/sfx/route.ts` — GET words+cues, POST {prompt,seconds} → 2 SFX takes uploaded to books/<id>/sfx, PUT {cues} → bakePageSfx. (~900 tok)
+- `src/app/api/admin/books/[id]/pages/[pageNumber]/notes/route.ts` — page_notes: GET list, POST {body} (stamps author id/name), DELETE ?noteId= (own note; admins any). Studio-only, never reaches readers. (~800 tok)
+- `src/app/api/admin/books/[id]/pages/[pageNumber]/notes/route.test.ts` — POST validation/author stamp, DELETE own-only vs admin. (~600 tok)
+- `src/components/editor/NotesPanel.tsx` — right-panel Notes tab: per-page note thread, ⌘↵ post, delete on hover, 30s polling. (~1300 tok)
 - `src/components/editor/SfxPanel.tsx` — Audio tab "Sound effects": word chips from narration timestamps, prompt → takes → Use, Quiet/Medium/Loud, Earlier/Later nudge, Play page. (~2000 tok)
