@@ -156,7 +156,9 @@
 - `src/app/api/reports/analytics/route.test.ts` — Tests for analytics report auth/queries (~582 tok)
 - `src/app/api/reports/analytics/route.ts` — Child-authorized analytics report endpoint (~819 tok)
 - `src/app/api/reports/summary/route.test.ts` — Vitest coverage for reports summary auth/access/query behavior (~1100 tok)
-- `src/lib/admin-auth.ts` — Admin-only Better Auth helper/guard for admin routes (~222 tok)
+- `src/lib/admin-auth.ts` — Better Auth role gates (requireAdmin/requireStudio) + per-book ownership gates with live-book lock (`{ read: true }` opt-out) (~600 tok)
+- `src/lib/admin-auth.test.ts` — live-book lock tests for the three ownership gates (~500 tok)
+- `src/app/api/admin/authors/[id]/route.test.ts` — creator revoke demotes + takes down live/queued books (~450 tok)
 - `src/lib/reports/kpis.test.ts` — shapeKpiReport/pct tests (~250 tok)
 - `src/lib/reports/kpis.ts` — Mentor launch KPIs (families, funnel, authors) from existing tables; shapeKpiReport pure + status live/needs_instrumentation/no_product (~1900 tok)
 

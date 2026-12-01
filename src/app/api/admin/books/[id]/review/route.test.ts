@@ -1,15 +1,20 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { NextRequest, NextResponse } from "next/server";
 
-const { mockPrisma, mockRequireAdmin, mockRequireBookAccess } = vi.hoisted(() => ({
+const { mockPrisma, mockRequireAdmin, mockRequireBookAccess, mockSendMail } = vi.hoisted(() => ({
   mockPrisma: {
     books: { findUnique: vi.fn(), update: vi.fn() },
   },
   mockRequireAdmin: vi.fn(),
   mockRequireBookAccess: vi.fn(),
+  mockSendMail: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({ prisma: mockPrisma }));
+vi.mock("@/lib/mail", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/mail")>()),
+  sendMail: mockSendMail,
+}));
 vi.mock("@/lib/admin-auth", () => ({
   requireAdmin: mockRequireAdmin,
   requireBookAccess: mockRequireBookAccess,
@@ -139,6 +144,56 @@ describe("POST /api/admin/books/[id]/review", () => {
         }),
       })
     );
+  });
+
+  it("emails the creator the editor's note when a book is rejected", async () => {
+    mockPrisma.books.findUnique.mockResolvedValue({
+      ...readyBook,
+      title: "Fox <3",
+      review_status: "submitted",
+      owner: { email: "creator@x.com" },
+    });
+
+    const response = await post("reject", "Fix page 2 & 3.");
+
+    expect(response.status).toBe(200);
+    expect(mockSendMail).toHaveBeenCalledTimes(1);
+    const mail = mockSendMail.mock.calls[0][0];
+    expect(mail.to).toBe("creator@x.com");
+    expect(mail.subject).toBe('Changes requested for "Fox <3"');
+    expect(mail.text).toContain("Fix page 2 & 3.");
+    expect(mail.text).toContain("/admin/books/5/edit");
+    // User-typed text is escaped in the HTML body.
+    expect(mail.html).toContain("Fox &lt;3");
+    expect(mail.html).toContain("Fix page 2 &amp; 3.");
+  });
+
+  it("still approves when the creator email fails, and skips staff books", async () => {
+    mockSendMail.mockRejectedValueOnce(new Error("smtp down"));
+    mockPrisma.books.findUnique.mockResolvedValue({
+      ...readyBook,
+      review_status: "submitted",
+      owner: { email: "creator@x.com" },
+    });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const response = await post("approve");
+    expect(response.status).toBe(200);
+    expect(mockSendMail.mock.calls[0][0].text).toContain("/books/5/reader");
+
+    mockSendMail.mockClear();
+    mockPrisma.books.findUnique.mockResolvedValue({ ...readyBook, owner: null });
+    expect((await post("approve")).status).toBe(200);
+    expect(mockSendMail).not.toHaveBeenCalled();
+  });
+
+  it("does not email on the creator's own submit", async () => {
+    mockPrisma.books.findUnique.mockResolvedValue({
+      ...readyBook,
+      owner: { email: "creator@x.com" },
+    });
+    expect((await post("submit")).status).toBe(200);
+    expect(mockSendMail).not.toHaveBeenCalled();
   });
 
   it("rejects an unknown action before touching the database", async () => {

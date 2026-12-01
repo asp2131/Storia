@@ -39,7 +39,7 @@ function mapOverlayTextEntry(entry: {
 }
 
 export async function GET(_request: NextRequest, { params }: Params) {
-  const access = await requireBookAccess((await params).id);
+  const access = await requireBookAccess((await params).id, { read: true });
   if (access instanceof NextResponse) return access;
 
   try {

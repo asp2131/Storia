@@ -49,7 +49,7 @@ export async function GET() {
   } catch (error) {
     console.error("[authors] Failed to list:", error);
     return NextResponse.json(
-      { error: "Failed to load authors." },
+      { error: "Failed to load creators." },
       { status: 500 }
     );
   }

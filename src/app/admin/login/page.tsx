@@ -78,7 +78,7 @@ function AdminLoginPageInner() {
     } else {
       await authClient.signOut();
       setError(
-        "This account doesn't have studio access. Authors need an invitation."
+        "This account doesn't have studio access. Creators need an invitation."
       );
       setOtpSent(false);
       setOtp("");
@@ -218,7 +218,7 @@ function AdminLoginPageInner() {
               </button>
 
               <p className="mt-7 pt-5 border-t border-[var(--studio-rule)] text-center text-xs leading-relaxed text-[var(--studio-ink-muted)]">
-                Author access is by invitation. If you have one, open the link in
+                Creator access is by invitation. If you have one, open the link in
                 your email instead.
               </p>
             </>

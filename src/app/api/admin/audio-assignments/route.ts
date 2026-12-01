@@ -158,7 +158,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const denied = await assertBookAccess(authResult.user, bookId);
+    const denied = await assertBookAccess(authResult.user, bookId, { read: true });
     if (denied) return denied;
 
     const page = await client.pages.findFirst({

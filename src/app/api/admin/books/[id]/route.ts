@@ -15,7 +15,7 @@ type Params = {
 };
 
 export async function GET(_request: NextRequest, { params }: Params) {
-  const access = await requireBookAccess((await params).id);
+  const access = await requireBookAccess((await params).id, { read: true });
   if (access instanceof NextResponse) return access;
 
   try {
@@ -113,8 +113,9 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       }
     }
 
-    // An author editing an already-approved book puts it back in the queue so
-    // nothing changes under the library's feet after review.
+    // Live books never get here for an author (requireBookAccess locks them).
+    // This catches an approved book an admin hid by hand: editing it sends it
+    // back to the queue so a later re-publish can't skip review.
     if (access.isOwner) {
       const current = await prisma.books.findUnique({
         where: { id: bookId },
@@ -166,22 +167,7 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
     const { id } = await params;
     const bookId = BigInt(id);
 
-    if (access.isOwner) {
-      const current = await prisma.books.findUnique({
-        where: { id: bookId },
-        select: { is_published: true },
-      });
-      if (current?.is_published) {
-        return NextResponse.json(
-          {
-            error:
-              "This book is live in the library. Ask an admin to unpublish it first.",
-          },
-          { status: 409 }
-        );
-      }
-    }
-
+    // A live book can't be deleted by its creator: requireBookAccess locks it.
     await prisma.books.delete({ where: { id: bookId } });
     return NextResponse.json({ ok: true });
   } catch (error) {

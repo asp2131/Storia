@@ -20,7 +20,7 @@ interface RouteParams {
  * and whether the composited image is stale.
  */
 export async function GET(_request: Request, { params }: RouteParams) {
-  const authResult = await requireBookAccess((await params).id);
+  const authResult = await requireBookAccess((await params).id, { read: true });
   if (authResult instanceof NextResponse) return authResult;
 
   try {

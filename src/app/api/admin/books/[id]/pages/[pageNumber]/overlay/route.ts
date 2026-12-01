@@ -20,7 +20,7 @@ export async function GET(
   _request: NextRequest,
   { params }: RouteParams
 ): Promise<NextResponse> {
-  const authResult = await requireBookAccess((await params).id);
+  const authResult = await requireBookAccess((await params).id, { read: true });
   if (authResult instanceof NextResponse) {
     return authResult;
   }

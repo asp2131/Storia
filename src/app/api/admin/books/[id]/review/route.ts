@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, requireBookAccess } from "@/lib/admin-auth";
+import { escapeHtml, sendMail } from "@/lib/mail";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -53,6 +54,7 @@ export async function POST(request: NextRequest, { params }: Params) {
         author: true,
         review_status: true,
         total_pages: true,
+        owner: { select: { email: true } },
       },
     });
     if (!book) {
@@ -137,6 +139,11 @@ export async function POST(request: NextRequest, { params }: Params) {
 
     const updated = await prisma.books.update({ where: { id: bookId }, data });
 
+    // Staff books have no owner; there's nobody to tell.
+    if (isAdminAction && book.owner?.email) {
+      await notifyCreator(action, book.owner.email, id, book.title, note);
+    }
+
     return NextResponse.json({
       book: {
         id: updated.id.toString(),
@@ -173,4 +180,68 @@ export function submissionProblems(book: {
     problems.push("Add at least one page.");
   }
   return problems;
+}
+
+/**
+ * Tell the creator how review went. Best effort: the decision already stands,
+ * so a mail failure is logged, not returned to the admin as an error.
+ */
+async function notifyCreator(
+  action: string,
+  to: string,
+  bookId: string,
+  rawTitle: string,
+  note: string | null
+) {
+  const base = (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\/$/, "");
+  const editUrl = `${base}/admin/books/${bookId}/edit`;
+  const title = `"${rawTitle.replace(/\s+/g, " ").trim()}"`;
+
+  const mail =
+    action === "approve"
+      ? {
+          subject: `${title} is live on Loratone`,
+          lead: "Your book passed review and is now in the Loratone library. Families can read it today.",
+          after: "Live books are locked. To change something, leave a note on the page in Studio and we'll unpublish it so you can edit.",
+          cta: "Read it",
+          url: `${base}/books/${bookId}/reader`,
+        }
+      : action === "reject"
+        ? {
+            subject: `Changes requested for ${title}`,
+            lead: "Your editor reviewed your book and asked for some changes before it goes live.",
+            after: "Make the changes in Studio, then submit it again.",
+            cta: "Open in Studio",
+            url: editUrl,
+          }
+        : {
+            subject: `${title} was taken out of the library`,
+            lead: "Your book was unpublished, so families can't see it right now.",
+            after: "You can edit it in Studio and submit it again.",
+            cta: "Open in Studio",
+            url: editUrl,
+          };
+
+  try {
+    await sendMail({
+      to,
+      subject: mail.subject,
+      text: [mail.lead, note && `Note from your editor:\n${note}`, mail.after, `${mail.cta}: ${mail.url}`]
+        .filter(Boolean)
+        .join("\n\n"),
+      html: `
+        <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto; padding: 20px;">
+          <h2 style="color: #111827; margin-bottom: 16px;">${escapeHtml(title)}</h2>
+          <p style="color: #374151;">${mail.lead}</p>
+          ${note ? `<p style="color:#374151;white-space:pre-wrap;border-left:3px solid #e5e7eb;padding-left:12px;"><strong>Note from your editor:</strong><br>${escapeHtml(note)}</p>` : ""}
+          <p style="color: #374151;">${mail.after}</p>
+          <p style="margin: 24px 0;">
+            <a href="${mail.url}" style="background:#1337ec;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:600;">${mail.cta}</a>
+          </p>
+        </div>
+      `,
+    });
+  } catch (error) {
+    console.error("[book review] Creator email failed:", error);
+  }
 }
