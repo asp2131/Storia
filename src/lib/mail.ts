@@ -43,3 +43,12 @@ export async function sendMail(opts: {
     ...opts,
   });
 }
+
+/** For user-typed text (titles, notes) dropped into an email's HTML. */
+export function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}

@@ -66,7 +66,7 @@ async function findPage(bookId: bigint, pageNumber: number) {
 }
 
 export async function GET(_request: NextRequest, { params }: Params) {
-  const access = await requireBookAccess((await params).id);
+  const access = await requireBookAccess((await params).id, { read: true });
   if (access instanceof NextResponse) return access;
 
   const { id, pageNumber } = await params;

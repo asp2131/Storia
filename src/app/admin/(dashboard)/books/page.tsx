@@ -223,7 +223,7 @@ export default function AdminBooksPage() {
 
   const handleReject = async (bookId: string) => {
     const note = window.prompt(
-      "What does the author need to change before this can go live?"
+      "What does the creator need to change before this can go live?"
     );
     if (!note) return;
     await runReviewAction(bookId, "reject", note);

@@ -119,7 +119,7 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const access = await requireBookAccess((await params).id);
+  const access = await requireBookAccess((await params).id, { read: true });
   if (access instanceof NextResponse) return access;
 
   const { id: bookId } = await params;

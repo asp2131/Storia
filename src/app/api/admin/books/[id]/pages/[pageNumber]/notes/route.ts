@@ -12,7 +12,9 @@ const MAX_BODY = 2000;
 
 async function resolvePage(context: RouteContext) {
   const params = await context.params;
-  const access = await requireBookAccess(params.id);
+  // Notes are editor <-> creator talk, never shown to readers, so they stay
+  // open on a live book (that's how a creator asks for a change).
+  const access = await requireBookAccess(params.id, { read: true });
   if (access instanceof NextResponse) return access;
 
   let bookId: bigint;

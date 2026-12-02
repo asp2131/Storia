@@ -52,7 +52,7 @@ export default function AdminAuthorsPage() {
       setAuthors((await authorsRes.json()).authors);
       setError("");
     } catch {
-      setError("Could not load authors.");
+      setError("Could not load creators.");
     } finally {
       setLoading(false);
     }
@@ -89,8 +89,13 @@ export default function AdminAuthorsPage() {
     load();
   };
 
-  const revokeAuthor = async (id: string) => {
-    await fetch(`/api/admin/authors/${id}`, { method: "DELETE" });
+  const revokeAuthor = async (author: Author) => {
+    const affected = author.books.approved + author.books.submitted;
+    const warning = affected
+      ? ` ${affected} live or in-review book${affected === 1 ? "" : "s"} will be taken down.`
+      : "";
+    if (!window.confirm(`Remove creator access for ${author.email}?${warning}`)) return;
+    await fetch(`/api/admin/authors/${author.id}`, { method: "DELETE" });
     load();
   };
 
@@ -98,11 +103,12 @@ export default function AdminAuthorsPage() {
     <div className="max-w-5xl">
       <div className="flex flex-col gap-[7px] border-b-2 border-[var(--studio-ink)] pb-[18px] mb-6">
         <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--studio-ink-muted)]">Invite only</span>
-        <h1 className="m-0 font-serif text-[44px] font-medium leading-none tracking-[-0.025em]">Authors</h1>
+        <h1 className="m-0 font-serif text-[44px] font-medium leading-none tracking-[-0.025em]">Creators</h1>
       </div>
       <p className="text-sm leading-relaxed text-[var(--studio-ink-2)] mb-8 max-w-[640px]">
-        Author access is invite-only. An invited address can sign in, build books,
+        Creator access is invite-only. An invited address can sign in, build books,
         and submit them for review — it can never publish to the library directly.
+        Revoking access takes down that creator&apos;s live and in-review books.
       </p>
 
       {error && (
@@ -115,14 +121,14 @@ export default function AdminAuthorsPage() {
         onSubmit={sendInvite}
         className="mb-10 p-6 rounded-lg bg-[var(--studio-card)] border border-[var(--studio-rule)] border-l-[3px] border-l-[var(--studio-coral)] space-y-4"
       >
-        <h2 className="m-0 font-serif text-xl font-medium">Invite an author</h2>
+        <h2 className="m-0 font-serif text-xl font-medium">Invite a creator</h2>
         <div className="flex flex-col sm:flex-row gap-3">
           <input
             type="email"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="author@example.com"
+            placeholder="creator@example.com"
             disabled={sending}
             className="flex-1 h-11 rounded-lg bg-[var(--studio-paper)] border border-[var(--studio-rule)] text-[var(--studio-ink)] px-4 focus:outline-none focus:ring-2 focus:ring-[var(--studio-coral)]"
           />
@@ -197,11 +203,11 @@ export default function AdminAuthorsPage() {
       </section>
 
       <section>
-        <h2 className="text-[11px] font-bold uppercase tracking-[0.13em] text-[var(--studio-ink)] border-b border-[var(--studio-rule)] pb-2.5 mb-4">Active authors</h2>
+        <h2 className="text-[11px] font-bold uppercase tracking-[0.13em] text-[var(--studio-ink)] border-b border-[var(--studio-rule)] pb-2.5 mb-4">Active creators</h2>
         {loading ? (
           <p className="text-sm text-[var(--studio-ink-muted)]">Loading…</p>
         ) : authors.length === 0 ? (
-          <p className="text-sm text-[var(--studio-ink-muted)]">No authors have accepted yet.</p>
+          <p className="text-sm text-[var(--studio-ink-muted)]">No creators have accepted yet.</p>
         ) : (
           <ul className="divide-y divide-[var(--studio-rule)] rounded-xl border border-[var(--studio-rule)] overflow-hidden">
             {authors.map((author) => (
@@ -220,7 +226,7 @@ export default function AdminAuthorsPage() {
                   </span>
                   <span>{author.books.draft} draft</span>
                   <button
-                    onClick={() => revokeAuthor(author.id)}
+                    onClick={() => revokeAuthor(author)}
                     className="text-[var(--studio-ink-muted)] hover:text-[var(--studio-changes-ink)] transition"
                   >
                     Revoke access

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireBookAccess } from "@/lib/admin-auth";
+import { requireBookAccess, type BookAccessOptions } from "@/lib/admin-auth";
 import { prisma } from "@/lib/prisma";
 import { uploadRecording } from "@/lib/narration/storage";
 import {
@@ -16,9 +16,9 @@ type RouteContext = {
 
 const supabaseUrl = () => process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "";
 
-async function resolvePage(context: RouteContext) {
+async function resolvePage(context: RouteContext, options: BookAccessOptions = {}) {
   const params = await context.params;
-  const admin = await requireBookAccess(params.id);
+  const admin = await requireBookAccess(params.id, options);
   if (admin instanceof NextResponse) return admin;
 
   let bookId: bigint;
@@ -40,7 +40,7 @@ async function resolvePage(context: RouteContext) {
 
 /** Words of the page narration + current cues. */
 export async function GET(_request: NextRequest, context: RouteContext) {
-  const resolved = await resolvePage(context);
+  const resolved = await resolvePage(context, { read: true });
   if (resolved instanceof NextResponse) return resolved;
   const { page } = resolved;
   return NextResponse.json({

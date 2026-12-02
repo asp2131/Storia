@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   Eye,
   Loader2,
+  Lock,
   Pencil,
   Save,
   Send,
@@ -59,8 +60,11 @@ export function BookMetaPanel() {
   const { data: book } = useBookDetails(bookId);
   const queryClient = useQueryClient();
   const reviewKey = book?.reviewStatus ?? "draft";
-  const chip =
-    book?.isPublished && reviewKey === "submitted"
+  // The API refuses a creator's writes to a live book; say so up front.
+  const lockedLive = !!session && !isAdmin && !!book?.isPublished;
+  const chip = lockedLive
+    ? { label: "Live · locked", className: REVIEW_CHIPS.live.className }
+    : book?.isPublished && reviewKey === "submitted"
       ? { label: "Live · update in review", className: REVIEW_CHIPS.live.className }
       : book?.isPublished
         ? REVIEW_CHIPS.live
@@ -226,6 +230,16 @@ export function BookMetaPanel() {
                 <UploadCloud className="h-4 w-4" />
                 Publish now
               </button>
+            </>
+          ) : lockedLive ? (
+            <>
+              <h3 className="flex items-center gap-1.5 text-sm font-semibold">
+                <Lock className="h-4 w-4 text-emerald-600" />
+                Live in the library
+              </h3>
+              <p className="mt-1 text-[13px] leading-snug text-zinc-500">
+                Families are reading this book, so it&apos;s locked. To change something, leave a note on the page and your editor will unpublish it for edits.
+              </p>
             </>
           ) : submitState.status === "done" || (reviewKey === "submitted" && submitState.status === "idle") ? (
             <>

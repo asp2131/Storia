@@ -84,6 +84,42 @@ export function requireStudio(): Promise<AdminAuthResult | NextResponse> {
   return requireRole(STUDIO_ROLES);
 }
 
+/**
+ * Pass `{ read: true }` from handlers that only read. Everything else is
+ * treated as a write, so a handler that forgets the flag fails closed (an
+ * author gets a 409 on a live book) instead of silently editing it.
+ */
+export interface BookAccessOptions {
+  read?: boolean;
+}
+
+/**
+ * Creators can't change a book while families are reading it: an admin has to
+ * unpublish it first, which sends it back through review. Admins never reach
+ * this check.
+ */
+function ownerGate(
+  book: { owner_id: string | null; is_published: boolean | null } | null,
+  userId: string,
+  options: BookAccessOptions,
+  notFound: string
+): NextResponse | null {
+  if (!book || book.owner_id !== userId) {
+    return NextResponse.json({ error: notFound }, { status: 404 });
+  }
+  if (book.is_published && !options.read) {
+    return NextResponse.json(
+      {
+        error:
+          "This book is live in the library, so it's locked. Ask your Loratone editor to unpublish it if you need to make changes.",
+        code: "BOOK_LIVE_LOCKED",
+      },
+      { status: 409 }
+    );
+  }
+  return null;
+}
+
 export interface BookAccessResult extends AdminAuthResult {
   /** True when the caller owns the book but is not an admin. */
   isOwner: boolean;
@@ -96,9 +132,12 @@ export interface BookAccessResult extends AdminAuthResult {
  *
  * Admins short-circuit before the id is parsed, so routes keep their own
  * validation errors for a malformed id instead of every one becoming a 404.
+ *
+ * Writes to a live book are refused for authors; see BookAccessOptions.
  */
 export async function requireBookAccess(
-  rawBookId: string
+  rawBookId: string,
+  options: BookAccessOptions = {}
 ): Promise<BookAccessResult | NextResponse> {
   const authResult = await requireStudio();
   if (authResult instanceof NextResponse) return authResult;
@@ -117,12 +156,11 @@ export async function requireBookAccess(
 
   const book = await prisma.books.findUnique({
     where: { id: bookId },
-    select: { owner_id: true },
+    select: { owner_id: true, is_published: true },
   });
 
-  if (!book || book.owner_id !== user.id) {
-    return NextResponse.json({ error: "Book not found." }, { status: 404 });
-  }
+  const denied = ownerGate(book, user.id, options, "Book not found.");
+  if (denied) return denied;
 
   return { user, isOwner: true };
 }
@@ -134,7 +172,8 @@ export async function requireBookAccess(
  */
 export async function assertBookAccess(
   user: AdminUser,
-  rawBookId: string | number | bigint | null | undefined
+  rawBookId: string | number | bigint | null | undefined,
+  options: BookAccessOptions = {}
 ): Promise<NextResponse | null> {
   if (user.role === "admin") return null;
 
@@ -152,20 +191,17 @@ export async function assertBookAccess(
 
   const book = await prisma.books.findUnique({
     where: { id: bookId },
-    select: { owner_id: true },
+    select: { owner_id: true, is_published: true },
   });
 
-  if (!book || book.owner_id !== user.id) {
-    return NextResponse.json({ error: "Book not found." }, { status: 404 });
-  }
-
-  return null;
+  return ownerGate(book, user.id, options, "Book not found.");
 }
 
 /** Same as assertBookAccess, but starting from a page id. */
 export async function assertPageAccess(
   user: AdminUser,
-  rawPageId: string | number | bigint | null | undefined
+  rawPageId: string | number | bigint | null | undefined,
+  options: BookAccessOptions = {}
 ): Promise<NextResponse | null> {
   if (user.role === "admin") return null;
 
@@ -182,12 +218,8 @@ export async function assertPageAccess(
 
   const page = await prisma.pages.findUnique({
     where: { id: pageId },
-    select: { books: { select: { owner_id: true } } },
+    select: { books: { select: { owner_id: true, is_published: true } } },
   });
 
-  if (!page || page.books.owner_id !== user.id) {
-    return NextResponse.json({ error: "Page not found." }, { status: 404 });
-  }
-
-  return null;
+  return ownerGate(page?.books ?? null, user.id, options, "Page not found.");
 }

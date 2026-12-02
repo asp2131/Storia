@@ -114,7 +114,7 @@ export default function AdminLayout({
       ),
     },
     {
-      name: "Authors",
+      name: "Creators",
       href: "/admin/authors",
       icon: (
         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -239,7 +239,7 @@ export default function AdminLayout({
               {user.email?.split("@")[0]}
             </span>
             <span className="text-[11px] leading-tight text-[var(--studio-ink-muted)] truncate">
-              {isAdmin ? "Editor" : "Author"}
+              {isAdmin ? "Editor" : "Creator"}
             </span>
           </div>
         </div>
