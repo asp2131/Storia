@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireBookAccess, type BookAccessOptions } from "@/lib/admin-auth";
+import { aiAdminOnly, requireBookAccess, type BookAccessOptions } from "@/lib/admin-auth";
 import { prisma } from "@/lib/prisma";
 import { uploadRecording } from "@/lib/narration/storage";
 import {
@@ -35,7 +35,7 @@ async function resolvePage(context: RouteContext, options: BookAccessOptions = {
     select: { id: true, narration_url: true, narration_timestamps: true, narration_sfx: true },
   });
   if (!page) return NextResponse.json({ error: "Page not found." }, { status: 404 });
-  return { bookId, pageNumber, page };
+  return { bookId, pageNumber, page, user: admin.user };
 }
 
 /** Words of the page narration + current cues. */
@@ -54,6 +54,8 @@ export async function GET(_request: NextRequest, context: RouteContext) {
 export async function POST(request: NextRequest, context: RouteContext) {
   const resolved = await resolvePage(context);
   if (resolved instanceof NextResponse) return resolved;
+  const aiDenied = aiAdminOnly(resolved.user);
+  if (aiDenied) return aiDenied;
 
   const body = await request.json().catch(() => ({}));
   const prompt = typeof body?.prompt === "string" ? body.prompt.trim() : "";

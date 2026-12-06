@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
+import { useSession } from "@/lib/auth-client";
 import {
   useBookDetails,
   useEditorPages,
@@ -163,6 +164,8 @@ export type NarrationContext = {
   selectedVoiceId: string;
   setSelectedVoiceId: (id: string) => void;
   voicesLoading: boolean;
+  /** AI voices, OCR and sound effects are admin-only (see aiAdminOnly). */
+  aiEnabled: boolean;
   voiceSettings: VoiceSettings;
   setVoiceSettings: React.Dispatch<React.SetStateAction<VoiceSettings>>;
   generating: boolean;
@@ -322,6 +325,8 @@ export function BookEditorProvider({
   children: ReactNode;
 }) {
   const router = useRouter();
+  const { data: session } = useSession();
+  const aiEnabled = session?.user?.role === "admin";
 
   // ─── React Query ──────────────────────────────────────────────────────────
 
@@ -811,9 +816,9 @@ export function BookEditorProvider({
       }
     };
 
-    loadVoices();
+    if (aiEnabled) loadVoices();
     return () => { mounted = false; };
-  }, []);
+  }, [aiEnabled]);
 
   // ─── Audio library — auto-select first category ───────────────────────────
 
@@ -1048,7 +1053,7 @@ export function BookEditorProvider({
 
   const runOcrForPage = useCallback(
     async (pageNumber: number, imageUrl: string) => {
-      if (!bookIdParam || !imageUrl) return;
+      if (!aiEnabled || !bookIdParam || !imageUrl) return;
       setOcrStateByPage((prev) => ({
         ...prev,
         [pageNumber]: { status: "detecting", message: "Detecting on-image text…" },
@@ -1098,7 +1103,7 @@ export function BookEditorProvider({
         }));
       }
     },
-    [bookIdParam]
+    [aiEnabled, bookIdParam]
   );
 
   const handleImageFile = useCallback(
@@ -1933,6 +1938,7 @@ export function BookEditorProvider({
         selectedVoiceId,
         setSelectedVoiceId,
         voicesLoading,
+        aiEnabled,
         voiceSettings,
         setVoiceSettings,
         generating: generatingNarration,
@@ -2059,6 +2065,7 @@ export function BookEditorProvider({
       voiceOptions,
       selectedVoiceId,
       voicesLoading,
+      aiEnabled,
       voiceSettings,
       generatingNarration,
       overlayNarrationPhase,

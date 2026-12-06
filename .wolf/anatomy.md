@@ -1192,3 +1192,8 @@
 - `src/app/api/admin/books/[id]/pages/[pageNumber]/notes/route.test.ts` — POST validation/author stamp, DELETE own-only vs admin. (~600 tok)
 - `src/components/editor/NotesPanel.tsx` — right-panel Notes tab: per-page note thread, ⌘↵ post, delete on hover, 30s polling. (~1300 tok)
 - `src/components/editor/SfxPanel.tsx` — Audio tab "Sound effects": word chips from narration timestamps, prompt → takes → Use, Quiet/Medium/Loud, Earlier/Later nudge, Play page. (~2000 tok)
+
+## src/app/api/creators/join/
+
+- `route.ts` — POST self-serve creator signup: signed-in role user → author; admin/author no-op; revoked → 403 CREATOR_REVOKED. (~450 tok)
+- `route.test.ts` — Vitest coverage for join: 401, promote, no-op, revoked refusal. (~500 tok)

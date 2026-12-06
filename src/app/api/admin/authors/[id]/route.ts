@@ -18,7 +18,9 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
     const unpublished = await prisma.$transaction(async (tx) => {
       const demoted = await tx.user.updateMany({
         where: { id, role: "author" },
-        data: { role: "user" },
+        // Not "user": self-serve signup (/api/creators/join) would let them
+        // straight back in. A fresh invite is the only way back.
+        data: { role: "revoked" },
       });
       if (demoted.count === 0) return null;
 

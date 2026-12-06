@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
       where: { email },
       select: { role: true },
     });
-    if (existing && existing.role !== "user") {
+    if (existing && existing.role !== "user" && existing.role !== "revoked") {
       return NextResponse.json(
         { error: `That account is already a ${existing.role}.` },
         { status: 409 }

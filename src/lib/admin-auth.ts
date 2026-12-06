@@ -85,6 +85,24 @@ export function requireStudio(): Promise<AdminAuthResult | NextResponse> {
 }
 
 /**
+ * AI tools (ElevenLabs voices and sound effects, Replicate OCR) bill per call,
+ * and creator signup is open to the public, so only admins may run them.
+ * Forced alignment of a creator's own recording is not gated: parents' reader
+ * recordings already use it, and without it read-along highlighting breaks.
+ */
+export function aiAdminOnly(user: AdminUser): NextResponse | null {
+  if (user.role === "admin") return null;
+  return NextResponse.json(
+    {
+      error:
+        "AI tools are only available to the Loratone team for now. Type your words and record or upload your own narration instead.",
+      code: "AI_ADMIN_ONLY",
+    },
+    { status: 403 }
+  );
+}
+
+/**
  * Pass `{ read: true }` from handlers that only read. Everything else is
  * treated as a write, so a handler that forgets the flag fails closed (an
  * author gets a 409 on a live book) instead of silently editing it.

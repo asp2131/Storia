@@ -2,7 +2,7 @@
 
 export const dynamic = "force-dynamic";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { authClient, signIn, useSession } from "@/lib/auth-client";
 
@@ -18,6 +18,8 @@ function AdminLoginPageInner() {
   const [otpSent, setOtpSent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  // OTP sign-in and the session effect can both reach joinAndEnter.
+  const joining = useRef(false);
 
   const initialError = searchParams.get("error");
   useEffect(() => {
@@ -27,14 +29,39 @@ function AdminLoginPageInner() {
   }, [initialError]);
 
   useEffect(() => {
-    if (isPending) return;
-    if (
-      session?.user &&
-      STUDIO_ROLES.includes((session.user as { role?: string }).role ?? "user")
-    ) {
+    if (isPending || !session?.user) return;
+    if (STUDIO_ROLES.includes((session.user as { role?: string }).role ?? "user")) {
       router.replace("/admin");
+    } else {
+      // Signed in as a reader (back from Google, or already signed in on the
+      // site): signing in here is the creator signup.
+      void joinAndEnter();
     }
   }, [session, isPending, router]);
+
+  /** Turn the signed-in account into a creator, then hard-nav into the studio. */
+  const joinAndEnter = async () => {
+    if (joining.current) return;
+    joining.current = true;
+    setLoading(true);
+    const res = await fetch("/api/creators/join", { method: "POST" });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setLoading(false);
+      joining.current = false;
+      await authClient.signOut();
+      setError(data.error ?? "Could not set up your creator account.");
+      setOtpSent(false);
+      setOtp("");
+      return;
+    }
+    // The cookie-cached session still carries the old role.
+    await authClient.getSession({ query: { disableCookieCache: true } });
+    // Hard nav, not router.replace: authClient.getSession() does not update
+    // Better Auth's reactive useSession store, so a soft transition lands on
+    // /admin with a stale null session and the layout bounces back to login.
+    window.location.href = "/admin";
+  };
 
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,29 +93,14 @@ function AdminLoginPageInner() {
       return;
     }
 
-    const fresh = await authClient.getSession();
-    const role = (fresh?.data?.user as { role?: string } | undefined)?.role;
-    setLoading(false);
-
-    if (STUDIO_ROLES.includes(role ?? "user")) {
-      // Hard nav, not router.replace: authClient.getSession() does not update
-      // Better Auth's reactive useSession store, so a soft transition lands on
-      // /admin with a stale null session and the layout bounces back to login.
-      window.location.href = "/admin";
-    } else {
-      await authClient.signOut();
-      setError(
-        "This account doesn't have studio access. Creators need an invitation."
-      );
-      setOtpSent(false);
-      setOtp("");
-    }
+    await joinAndEnter();
   };
 
   const handleGoogleSignIn = async () => {
     await signIn.social({
       provider: "google",
-      callbackURL: "/admin",
+      // Back here, not /admin: a new account must pass through joinAndEnter.
+      callbackURL: "/admin/login",
       errorCallbackURL: "/admin/login?error=oauth",
       fetchOptions: {
         onRequest: () => setLoading(true),
@@ -110,10 +122,11 @@ function AdminLoginPageInner() {
                 Loratone Studio
               </span>
               <h1 className="m-0 font-serif text-3xl font-medium tracking-[-0.02em] text-[var(--studio-ink)]">
-                Sign in
+                Sign in or start creating
               </h1>
               <p className="m-0 text-center text-[13px] leading-relaxed text-[var(--studio-ink-2)]">
-                Write, edit, and review books for the library.
+                New here? Use your email or Google and we&apos;ll set up your
+                creator studio. Every book is reviewed before it reaches families.
               </p>
             </div>
           </div>

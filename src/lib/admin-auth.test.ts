@@ -15,7 +15,7 @@ vi.mock("@/lib/auth", () => ({
 }));
 vi.mock("@/lib/prisma", () => ({ prisma: mockPrisma }));
 
-import { assertBookAccess, assertPageAccess, requireBookAccess } from "@/lib/admin-auth";
+import { aiAdminOnly, assertBookAccess, assertPageAccess, requireBookAccess } from "@/lib/admin-auth";
 
 const creator = { id: "u1", name: "C", email: "c@x.com", role: "author" };
 const admin = { id: "a1", name: "A", email: "a@x.com", role: "admin" };
@@ -62,5 +62,14 @@ describe("live-book lock", () => {
     signIn(creator);
     mockPrisma.books.findUnique.mockResolvedValue({ owner_id: "someone-else", is_published: true });
     expect(status(await requireBookAccess("5", { read: true }))).toBe(404);
+  });
+});
+
+describe("AI tools are admin-only", () => {
+  it("lets admins through and refuses creators with AI_ADMIN_ONLY", async () => {
+    expect(aiAdminOnly(admin)).toBeNull();
+    const denied = aiAdminOnly(creator);
+    expect(status(denied)).toBe(403);
+    expect(await (denied as NextResponse).json()).toMatchObject({ code: "AI_ADMIN_ONLY" });
   });
 });
