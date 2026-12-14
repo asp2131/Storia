@@ -1,7 +1,7 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-11-15T19:02:53.472Z
-> Files: 766 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-12-14T03:33:34.347Z
+> Files: 782 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../../.claude/projects/-Users-akinpound-Documents-experiments-storia/memory/
 
@@ -137,6 +137,7 @@
 ## Discovered during 2026-04-28 auth audit
 
 - `prisma/migrations/20261111120000_analytics_events_optional_child/migration.sql` — DROP NOT NULL on mobile_analytics_events.child_profile_id (~60 tok)
+- `src/app/api/admin/authors/[id]/route.test.ts` — creator revoke demotes + takes down live/queued books (~450 tok)
 - `src/app/api/analytics/events/route.test.ts` — Tests for analytics event route validation/auth (~218 tok)
 - `src/app/api/analytics/events/route.ts` — Analytics event ingestion; childProfileId optional (user-only funnel/web events via getAuthenticatedUser) (~420 tok)
 - `src/app/api/books/[id]/questions/[questionId]/route.ts` — Question answer route with auth and scoring logic (~948 tok)
@@ -156,9 +157,8 @@
 - `src/app/api/reports/analytics/route.test.ts` — Tests for analytics report auth/queries (~582 tok)
 - `src/app/api/reports/analytics/route.ts` — Child-authorized analytics report endpoint (~819 tok)
 - `src/app/api/reports/summary/route.test.ts` — Vitest coverage for reports summary auth/access/query behavior (~1100 tok)
-- `src/lib/admin-auth.ts` — Better Auth role gates (requireAdmin/requireStudio) + per-book ownership gates with live-book lock (`{ read: true }` opt-out) (~600 tok)
 - `src/lib/admin-auth.test.ts` — live-book lock tests for the three ownership gates (~500 tok)
-- `src/app/api/admin/authors/[id]/route.test.ts` — creator revoke demotes + takes down live/queued books (~450 tok)
+- `src/lib/admin-auth.ts` — Better Auth role gates (requireAdmin/requireStudio) + per-book ownership gates with live-book lock (`{ read: true }` opt-out) (~600 tok)
 - `src/lib/reports/kpis.test.ts` — shapeKpiReport/pct tests (~250 tok)
 - `src/lib/reports/kpis.ts` — Mentor launch KPIs (families, funnel, authors) from existing tables; shapeKpiReport pure + status live/needs_instrumentation/no_product (~1900 tok)
 
@@ -203,6 +203,17 @@
 - `src/app/whats-new/page.tsx` — What's new index, card grid over `ARTICLES` (~400 tok)
 - `src/components/SiteChrome.tsx` — Shared `SiteNav` (incl. What's new pill) + `SiteFooter` used by landing and /whats-new (~450 tok)
 - `src/content/whats-new.tsx` — In-code What's new articles (`ARTICLES`, `getArticle`, `formatArticleDate`); JSX bodies with next/image figures (~1500 tok)
+
+## Discovered during 2026-11-15 slideshow photos
+
+- `prisma/migrations/20261124120000_user_default_text_style/migration.sql` — adds nullable `user.default_text_style` JSONB. (~60 tok)
+- `src/app/api/admin/books/[id]/pages/[pageNumber]/notes/route.test.ts` — POST validation/author stamp, DELETE own-only vs admin. (~600 tok)
+- `src/app/api/admin/books/[id]/pages/[pageNumber]/notes/route.ts` — page_notes: GET list, POST {body} (stamps author id/name), DELETE ?noteId= (own note; admins any). Studio-only, never reaches readers. (~800 tok)
+- `src/app/api/admin/books/[id]/pages/[pageNumber]/sfx/route.ts` — GET words+cues, POST {prompt,seconds} → 2 SFX takes uploaded to books/<id>/sfx, PUT {cues} → bakePageSfx. (~900 tok)
+- `src/app/api/admin/text-style/route.ts` — GET/PUT the signed-in creator's default text style (user.default_text_style) for Creator Space "Use style for new text boxes". (~400 tok)
+- `src/components/editor/NotesPanel.tsx` — right-panel Notes tab: per-page note thread, ⌘↵ post, delete on hover, 30s polling. (~1300 tok)
+- `src/components/editor/SfxPanel.tsx` — Audio tab "Sound effects": word chips from narration timestamps, prompt → takes → Use, Quiet/Medium/Loud, Earlier/Later nudge, Play page. (~2000 tok)
+- `src/hooks/useCreatorTextStyle.ts` — React Query hook: `{ creatorStyle, saveCreatorStyle }` for the creator's new-box style. (~300 tok)
 
 ## _build/
 
@@ -1014,6 +1025,11 @@
 
 - `route.ts` — Next.js API route: GET (~596 tok)
 
+## src/app/api/creators/join/
+
+- `route.test.ts` — Vitest coverage for join: 401, promote, no-op, revoked refusal. (~500 tok)
+- `route.ts` — POST self-serve creator signup: signed-in role user → author; admin/author no-op; revoked → 403 CREATOR_REVOKED. (~450 tok)
+
 ## src/app/api/narrations/pages/
 
 - `route.test.ts` — The route only ever touches `request.formData()`, so the form is handed over (~2109 tok)
@@ -1064,7 +1080,7 @@
 - `MorphogenesisHero.tsx` — APP_STORE_URL (~7286 tok)
 - `SiteChrome.tsx` — WEB_APP_URL (~460 tok)
 - `StoriaCalmLanding.css` — Styles: 90 rules, 21 vars (~7250 tok)
-- `StoriaCalmLanding.tsx` — MANIFESTO_WORDS (~10877 tok)
+- `StoriaCalmLanding.tsx` — MANIFESTO_WORDS (~12517 tok)
 
 ## src/components/editor/
 
@@ -1161,7 +1177,7 @@
 - `eventCatalog.test.ts` — API routes: DELETE (2 endpoints) (~2228 tok)
 - `eventCatalog.ts` — Translate a row from one analytics-bearing table into one or more (~3451 tok)
 - `timeline.default-client.test.ts` — Vitest coverage that loadTimeline uses the admin reports Prisma client for cross-parent admin visibility (~850 tok)
-- `timeline.test.ts` — Mock: makePrisma, isoMinusMin (~1905 tok)
+- `timeline.test.ts` — Mock: makePrisma, isoMinusMin (~2087 tok)
 - `timeline.ts` — Exports TIMELINE_DEFAULT_LIMIT, TIMELINE_MAX_LIMIT, TimelineFilters, TimelinePage, loadTimeline (~1567 tok)
 
 ## src/stores/
@@ -1172,28 +1188,14 @@
 - `public/landing/girl-on-cloud.png` — Hand-drawn girl with moon headphones reading on a cloud; transparent PNG cropped via ffmpeg (800x713), floats in landing CTA section (~0 tok)
 - `src/contexts/sortFilesByName.test.ts` — natural filename-sort test for batch illustration upload (~150 tok)
 - `src/lib/narration/sfx.ts` — server: `bakePageSfx(pageId, cues?)` mixes word-anchored SFX into page narration (ffmpeg, updates narration_url + narration assignment, stores pages.narration_sfx), `generateSoundEffect()` ElevenLabs /v1/sound-generation. Re-exports sfxCues. (~1100 tok)
-- `src/lib/narration/sfxCues.ts` — client-safe cue model: SfxCue type, resolveCueTimes (re-finds word by text), buildMixFilter, parseCues (storage-URL allowlist, clamps), dryNarrationUrl. (~900 tok)
 - `src/lib/narration/sfxCues.test.ts` — unit tests for cue resolution, filter graph, SSRF guard, dry/wet source. (~600 tok)
+- `src/lib/narration/sfxCues.ts` — client-safe cue model: SfxCue type, resolveCueTimes (re-finds word by text), buildMixFilter, parseCues (storage-URL allowlist, clamps), dryNarrationUrl. (~900 tok)
 - `src/lib/narration/transcode.test.ts` — real-ffmpeg test: Opus-in-fMP4 and WAV in, MP3 out; rejects non-audio. (~300 tok)
 - `src/lib/narration/transcode.ts` — `transcodeToMp3(buffer)` → `{audio, durationSeconds}`; ffmpeg-static, temp files, mono 128k CBR MP3 with no Xing/ID3 so duration = bytes*8/bitrate. Used by the Studio narration-recording route. (~450 tok)
 
-## Discovered during 2026-11-15 slideshow photos
-
-- `public/storia-landing/team-tulane-open-season.jpg`, `team-louisiana-book-festival.jpg`, `booth-kids-reading.jpg`, `booth-family.jpg`, `team-educators.jpg` — People slideshow photos, 1600px JPEG exports (sips -Z 1600, q80) of originals in `~/Documents/irl/` (~0 tok)
-
-- `src/app/api/admin/text-style/route.ts` — GET/PUT the signed-in creator's default text style (user.default_text_style) for Creator Space "Use style for new text boxes". (~400 tok)
-- `src/hooks/useCreatorTextStyle.ts` — React Query hook: `{ creatorStyle, saveCreatorStyle }` for the creator's new-box style. (~300 tok)
-- `prisma/migrations/20261124120000_user_default_text_style/migration.sql` — adds nullable `user.default_text_style` JSONB. (~60 tok)
-- `src/app/apple-icon.png` — 180px touch icon (Loratone headshot on white). `src/app/favicon.ico` regenerated 16/32/48 from the same headshot.
-- `public/storia-landing/hat-trickster-cover.webp` — Hat Trickster shelf cover (848x1200).
-
-- `src/app/api/admin/books/[id]/pages/[pageNumber]/sfx/route.ts` — GET words+cues, POST {prompt,seconds} → 2 SFX takes uploaded to books/<id>/sfx, PUT {cues} → bakePageSfx. (~900 tok)
-- `src/app/api/admin/books/[id]/pages/[pageNumber]/notes/route.ts` — page_notes: GET list, POST {body} (stamps author id/name), DELETE ?noteId= (own note; admins any). Studio-only, never reaches readers. (~800 tok)
-- `src/app/api/admin/books/[id]/pages/[pageNumber]/notes/route.test.ts` — POST validation/author stamp, DELETE own-only vs admin. (~600 tok)
-- `src/components/editor/NotesPanel.tsx` — right-panel Notes tab: per-page note thread, ⌘↵ post, delete on hover, 30s polling. (~1300 tok)
-- `src/components/editor/SfxPanel.tsx` — Audio tab "Sound effects": word chips from narration timestamps, prompt → takes → Use, Quiet/Medium/Loud, Earlier/Later nudge, Play page. (~2000 tok)
-
-## src/app/api/creators/join/
-
-- `route.ts` — POST self-serve creator signup: signed-in role user → author; admin/author no-op; revoked → 403 CREATOR_REVOKED. (~450 tok)
-- `route.test.ts` — Vitest coverage for join: 401, promote, no-op, revoked refusal. (~500 tok)
+## Discovered 2026-12-13 try-it-sooner handoff assets
+- `public/storia-landing/try-it-grannys-p4.webp` — Placeholder phone screen (Granny's p4, cropped from handoff PDF mock); replace with real app capture (~0 tok)
+- `public/storia-landing/headshot-shivang-thakor.jpg`, `headshot-akintunde-pounds.jpg` — 4:5 founder headshots for mission cards (~0 tok)
+- `public/storia-landing/loratone-app-icon-512.png` — Orange-headphones app icon used in nav + footer (~0 tok)
+- `public/storia-landing/press-tulane-innovation-institute.png`, `press-equitech-futures.png` — Approved partner logos for In the news (~0 tok)
+- `src/app/apple-icon.png`, `src/app/favicon.ico` — App icon as Apple touch icon (180) and favicon (32/16) (~0 tok)

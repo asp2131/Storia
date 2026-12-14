@@ -6,6 +6,9 @@ import Link from "next/link";
 import { Instagram, Linkedin } from "lucide-react";
 
 const WEB_APP_URL = "https://app.loratone.com/#/intro";
+// ?src=footer pairs with ?src=feel on the landing try-it block so reader opens can be compared.
+const FOOTER_TRY_URL = "https://app.loratone.com/?src=footer#/intro";
+const APP_ICON = "/storia-landing/loratone-app-icon-512.png";
 
 const NAV_LINKS = [
   { href: "/#how", label: "How it works" },
@@ -28,7 +31,7 @@ export function SiteNav({ solid = false }: { solid?: boolean }) {
     <nav className={solid ? "storia-nav scrolled" : "storia-nav"}>
       <Link href="/" className="wordmark">
         <span className="dot">
-          <Image src="/storia-landing/logo-headshot.png" alt="" width={32} height={32} />
+          <Image src={APP_ICON} alt="" width={38} height={38} />
         </span>
         <span>loratone</span>
       </Link>
@@ -119,12 +122,15 @@ export function SiteFooter() {
   return (
     <footer className="storia-footer">
       <div className="footer-inner">
-        <span>© 2026 Loratone, Inc. · Made in New Orleans</span>
+        <span className="footer-brand">
+          <Image className="footer-icon" src={APP_ICON} alt="" width={24} height={24} />
+          © 2026 Krish Sounds LLC · Made in New Orleans
+        </span>
         <div className="footer-links">
           <Link href="/whats-new">What&apos;s new</Link>
           <Link href="/privacy-policy">Privacy</Link>
           <a href="mailto:hello@loratone.kids">Contact</a>
-          <a href={WEB_APP_URL} target="_blank" rel="noopener noreferrer">Try it now!</a>
+          <a href={FOOTER_TRY_URL} target="_blank" rel="noopener noreferrer">Try it now!</a>
         </div>
       </div>
     </footer>

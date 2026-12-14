@@ -42,6 +42,9 @@ const COVER_BASE = "https://gbtohjbmchjgdfwwlhyy.supabase.co/storage/v1/object/p
 
 const BOOKS = [
   { title: "Hat Trickster", meta: "New comic", cover: "/storia-landing/hat-trickster-cover.webp" },
+  { title: "Super Soccer Shot", meta: "By Akintunde Pounds", cover: `${COVER_BASE}cover-images/ChatGPT%20Image%20Jun%2029,%202026,%2009_06_45%20PM.png` },
+  { title: "Causeway Cruisin'", meta: "By Shivang Thakor", cover: `${COVER_BASE}cover-images/0.jpg` },
+  { title: "The ABC's of Autism", meta: "By Grace McKendall-Thompson", cover: "https://m.media-amazon.com/images/I/51pFtp8j73L._SY522_.jpg" },
   { title: "Danny's Cat", meta: "Family favorite", cover: `${COVER_BASE}books/52/pages/4_1770427321560_4lk3az.png` },
   { title: "My Day at Granny's", meta: "Quick read", cover: `${COVER_BASE}books/54/pages/7_1770948115129_i16109.png` },
   { title: "The Tortoise and the Hare", meta: "Classic fable", cover: `${COVER_BASE}books/temp/1771377409285_lwg1au.png` },
@@ -68,25 +71,60 @@ const VALUES = [
   },
 ];
 
-// Handoff p.7: coverage only, newest first, up to four. Headlines taken from article URLs; verify wording before launch.
-const PRESS_LINKS = [
+// Dec 2 handoff p.7: partner stories, newest first. A partner gets its logo only once approved;
+// until then `logo` is omitted and its name shows as a pill in the partner's color.
+const PARTNER_STORIES: {
+  source: string;
+  title: string;
+  meta: string;
+  href: string;
+  logo?: { src: string; width: number; height: number };
+  pillColor?: string;
+}[] = [
   {
-    outlet: "Posse Foundation",
-    title: "Notre Dame alum advances entrepreneurship, early literacy",
+    source: "Tulane Innovation Institute",
+    title: "Loratone Founders Develop New Literacy Platform With Support From Tulane Innovation Institute",
+    meta: "Tulane Innovation Institute",
+    href: "https://innovation.tulane.edu/loratone-founders-develop-new-literacy-platform-support-tulane-innovation-institute",
+    logo: { src: "/storia-landing/press-tulane-innovation-institute.png", width: 81, height: 46 },
+  },
+  {
+    // ponytail: swap pill for logo (38px tall) the day Posse approves it
+    source: "The Posse Foundation",
+    title: "Notre Dame Alum Advances Entrepreneurship, Early Literacy",
+    meta: "The Posse Foundation · Fall 2026",
     href: "https://www.possefoundation.org/news-and-events/notre-dame-alum-advances-entrepreneurship-early-literacy",
-    domain: "possefoundation.org",
+    pillColor: "#EF512E",
   },
   {
-    outlet: "Equitech Futures",
-    title: "Shivang Thakor is building the conditions for children to love reading",
+    source: "Equitech Futures",
+    title: "Shivang Thakor Is Building the Conditions for Children to Love Reading",
+    meta: "Equitech Futures",
     href: "https://www.equitechfutures.com/articles/shivang-thakor-is-building-the-conditions-for-children-to-love-reading",
-    domain: "equitechfutures.com",
+    logo: { src: "/storia-landing/press-equitech-futures.png", width: 134, height: 36 },
+  },
+];
+
+// Media features: dark source pill, no brand color. href null = link still pending.
+const MEDIA_FEATURES: { source: string; title: string; meta: string; href: string | null }[] = [
+  {
+    source: "Tulane News",
+    title: "Third place at Tulane’s fall 2026 Open Season pitch competition",
+    meta: "Fall 2026",
+    href: "https://news.tulane.edu/news/oralexamai-takes-top-prize-tulanes-fall-open-season-pitch-competition",
   },
   {
-    outlet: "ALTA 2026 Podcast",
-    title: "Shivang Thakor of the Loratone Kids App",
+    // ponytail: Shiv to send the Houma Today URL; link text becomes the article's headline then
+    source: "Houma Today",
+    title: "Colin Campo’s story on Thibodaux’s Look Who’s Reading Book Festival",
+    meta: "Also in The Daily Comet and on AOL · July 2026",
+    href: null,
+  },
+  {
+    source: "ALTA 2026",
+    title: "Loratone on the Dyslexia Duo podcast at the ALTA Conference",
+    meta: "New Orleans · April 2026",
     href: "https://www.youtube.com/watch?v=wmx2MVKhntw&t=2s",
-    domain: "youtube.com",
   },
 ];
 
@@ -148,6 +186,9 @@ const PEOPLE_SLIDES: PeopleSlide[] = [
 ];
 
 const WEB_APP_URL = "https://app.loratone.com/#/intro";
+// Opens My Day at Granny's (book 54) straight in the public shared-book reader.
+// ?src=feel pairs with ?src=footer on the footer link for comparison.
+const TRY_IT_URL = "https://app.loratone.com/book/54?src=feel";
 const IOS_URL = "https://apps.apple.com/us/app/storia-kids/id6759848322";
 const CONTACT_EMAIL = "hello@loratone.kids";
 
@@ -668,12 +709,10 @@ export default function StoriaCalmLanding() {
         <section className="hero">
           <div className="hero-inner">
             <p className="eyebrow reveal">For all kids and reluctant readers · Made in New Orleans</p>
-            <h1 ref={heroTitleRef} className="hero-title" aria-label="Loratone brings every story to life.">
-              Loratone brings <em>every story</em> to life.
+            <h1 ref={heroTitleRef} className="hero-title" aria-label="Loratone">
+              Loratone
             </h1>
-            <p className="hero-sub">
-              Illustrated storybooks with warm narration and soundscapes. On iPad and the web.
-            </p>
+            <p className="hero-sub">Books that sound amazing</p>
             <div className="actions reveal">
               <a
                 ref={primaryCtaRef}
@@ -795,6 +834,35 @@ export default function StoriaCalmLanding() {
           </div>
         </section>
 
+        {/* Dec 2 handoff: first in-page invitation, paying off 03 · Feel's "wind in the trees". */}
+        <section className="try-it" id="try-it" aria-labelledby="try-it-title">
+          <div className="try-it-copy">
+            <p className="eyebrow">Try it</p>
+            <h2 id="try-it-title">Hear the wind for yourself.</h2>
+            <p>
+              Open a page of <em>My Day at Granny&apos;s</em> and listen to the wind in the trees,
+              right in your browser.
+            </p>
+          </div>
+          <div className="try-it-phone phone">
+            {/* ponytail: placeholder from the handoff mock; replace with a real app capture of page 4 of 11 */}
+            <Image
+              src="/storia-landing/try-it-grannys-p4.webp"
+              alt="Loratone reading screen: My Day at Granny's, page 4. The word “wind” is highlighted above trees blowing in the wind."
+              fill
+              sizes="340px"
+            />
+            {/* Phone is clickable too, but the button stays the single tab/screen-reader stop. */}
+            <a className="try-it-hit" href={TRY_IT_URL} tabIndex={-1} aria-hidden="true" />
+          </div>
+          <div className="try-it-cta">
+            <a className="btn btn-primary" href={TRY_IT_URL}>
+              Try it now!
+            </a>
+            <p className="try-it-note">Free to try on the web or iPad.</p>
+          </div>
+        </section>
+
         <section className="people reveal-group" id="about" aria-labelledby="people-title">
           <div className="people-grid">
             <div className="people-intro">
@@ -843,8 +911,21 @@ export default function StoriaCalmLanding() {
 
             <div className="mission-grid">
               <article className="mission-card reveal">
-                <p className="mission-kicker">01 / Co-founder + CEO</p>
-                <h3>Shivang Thakor</h3>
+                <div className="mission-person">
+                  <Image
+                    className="mission-headshot"
+                    src="/storia-landing/headshot-shivang-thakor.jpg"
+                    alt=""
+                    width={112}
+                    height={140}
+                    sizes="112px"
+                    style={{ objectPosition: "50% 20%" }}
+                  />
+                  <div>
+                    <p className="mission-kicker">01 / Co-founder + CEO</p>
+                    <h3>Shivang Thakor</h3>
+                  </div>
+                </div>
                 <p>
                   For as long as Shivang can remember, he has read stories with
                   sound by his side. In middle school, he would not read Romeo
@@ -857,8 +938,21 @@ export default function StoriaCalmLanding() {
               </article>
 
               <article className="mission-card reveal">
-                <p className="mission-kicker">02 / Co-founder + CTO</p>
-                <h3>Akintunde Pounds</h3>
+                <div className="mission-person">
+                  <Image
+                    className="mission-headshot"
+                    src="/storia-landing/headshot-akintunde-pounds.jpg"
+                    alt=""
+                    width={112}
+                    height={140}
+                    sizes="112px"
+                    style={{ objectPosition: "50% 30%" }}
+                  />
+                  <div>
+                    <p className="mission-kicker">02 / Co-founder + CTO</p>
+                    <h3>Akintunde Pounds</h3>
+                  </div>
+                </div>
                 <p>
                   As a parent to a daughter with autism, Akintunde is on a
                   mission to bridge literacy gaps for all kids—especially
@@ -937,7 +1031,7 @@ export default function StoriaCalmLanding() {
               titles added each month.
             </p>
             <p className="stories-note reveal">
-              Preview of the current shelf — 7 titles now, with more on the way.
+              Preview of the current shelf — 11 titles now, with more on the way.
             </p>
           </div>
           <div className="stories-rail">
@@ -955,21 +1049,49 @@ export default function StoriaCalmLanding() {
 
         <section className="press reveal-group" id="press" aria-labelledby="press-title">
           <h2 id="press-title" className="reveal">In the news.</h2>
-          <ul className="press-list">
-            {PRESS_LINKS.slice(0, 4).map((item) => (
+          <ul className="press-partners">
+            {PARTNER_STORIES.map((item) => (
               <li key={item.href} className="reveal">
-                <a className="press-row" href={item.href}>
-                  <span className="press-outlet">{item.outlet}</span>
+                <a className="press-card" href={item.href} target="_blank" rel="noopener noreferrer">
+                  <span className="press-logo">
+                    {item.logo ? (
+                      <Image src={item.logo.src} alt={item.source} width={item.logo.width} height={item.logo.height} />
+                    ) : (
+                      <span className="press-pill" style={{ background: item.pillColor }}>
+                        {item.source}
+                      </span>
+                    )}
+                  </span>
                   <span className="press-title">{item.title}</span>
-                  <span className="press-link">Read on {item.domain}</span>
+                  <span className="press-meta">{item.meta}</span>
+                  <span className="press-link">Read the story</span>
                 </a>
               </li>
             ))}
           </ul>
-          <Link className="press-award reveal" href="/whats-new/tulane-open-season-fall-2026">
-            <span className="press-award-badge">3rd place</span>
-            Tulane Open Season Pitch Competition, Fall 2026
-          </Link>
+          <p className="eyebrow press-more-label reveal">More features</p>
+          <ul className="press-features">
+            {MEDIA_FEATURES.map((item) => {
+              const body = (
+                <>
+                  <span className="press-source">{item.source}</span>
+                  <span className="press-feature-title">{item.title}</span>
+                  <span className="press-meta">{item.meta}</span>
+                </>
+              );
+              return (
+                <li key={item.title} className="reveal">
+                  {item.href ? (
+                    <a className="press-feature" href={item.href} target="_blank" rel="noopener noreferrer">
+                      {body}
+                    </a>
+                  ) : (
+                    <div className="press-feature">{body}</div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
         </section>
 
         <section className="news" id="whats-new">
