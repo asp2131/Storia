@@ -7,6 +7,7 @@ import { useId, useRef, type ReactNode } from "react";
  * The panel pins under the button, or above it when there's no room below.
  */
 export function PopoverButton({
+  guideTarget,
   label,
   title,
   buttonClassName,
@@ -17,6 +18,7 @@ export function PopoverButton({
   onOpen,
   children,
 }: {
+  guideTarget?: string;
   label: ReactNode;
   /** Tooltip, and the accessible name for icon-only buttons. */
   title: string;
@@ -36,6 +38,7 @@ export function PopoverButton({
   return (
     <>
       <button
+        data-guide={guideTarget}
         ref={buttonRef}
         type="button"
         popoverTarget={id}

@@ -20,6 +20,7 @@ import {
 import { useBookMetaContext } from "@/contexts/BookEditorContext";
 import { useBookDetails } from "@/hooks/useBookData";
 import { PopoverButton } from "@/components/editor/PopoverButton";
+import { useBookGuide } from "@/components/book-guide/BookGuide";
 import { useSession } from "@/lib/auth-client";
 
 const REVIEW_CHIPS: Record<string, { label: string; className: string }> = {
@@ -62,6 +63,11 @@ export function BookMetaPanel() {
   const reviewKey = book?.reviewStatus ?? "draft";
   // The API refuses a creator's writes to a live book; say so up front.
   const lockedLive = !!session && !isAdmin && !!book?.isPublished;
+  const guide = useBookGuide(
+    session?.user?.role === "author" && book && !book.isPublished && reviewKey !== "submitted"
+      ? session.user.id : undefined,
+    bookId,
+  );
   const chip = lockedLive
     ? { label: "Live · locked", className: REVIEW_CHIPS.live.className }
     : book?.isPublished && reviewKey === "submitted"
@@ -110,7 +116,7 @@ export function BookMetaPanel() {
         >
           <ArrowLeft className="h-[18px] w-[18px]" />
         </Link>
-        <span className="grid h-7 w-7 place-items-center rounded-lg bg-[var(--editor-accent)] text-[var(--editor-on-accent)]">
+        <span className="hidden sm:grid h-7 w-7 place-items-center rounded-lg bg-[var(--editor-accent)] text-[var(--editor-on-accent)]">
           <BookOpen className="h-4 w-4" />
         </span>
         <span className="text-[15px] font-bold tracking-[-0.01em] text-zinc-900 max-[900px]:hidden">
@@ -118,9 +124,9 @@ export function BookMetaPanel() {
         </span>
       </div>
 
-      <div className="mx-4 h-[22px] w-px shrink-0 bg-zinc-200" />
+      <div className="mx-1 sm:mx-4 h-[22px] w-px shrink-0 bg-zinc-200" />
 
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 max-md:pr-1">
         <div className="group relative flex max-w-sm items-center gap-1.5">
           <input
             type="text"
@@ -132,26 +138,27 @@ export function BookMetaPanel() {
             }}
             className="min-w-0 max-w-72 bg-transparent text-sm font-semibold text-zinc-900 outline-none placeholder:text-zinc-400 focus:rounded-md focus:ring-2 focus:ring-[var(--editor-accent-soft)]"
             placeholder="Untitled Book"
+            data-guide="title"
             aria-label="Book title"
           />
-          <Pencil className="h-3 w-3 shrink-0 text-zinc-400 opacity-0 transition-opacity group-hover:opacity-100" />
+          <Pencil className="hidden sm:block h-3 w-3 shrink-0 text-zinc-400 opacity-0 transition-opacity group-hover:opacity-100" />
         </div>
         <div className="flex min-w-0 items-center gap-2 text-[11px] leading-none">
           {book && (
             <span
-              className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${chip.className}`}
+              className={`${guide.open ? "hidden md:inline" : ""} rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${chip.className}`}
               title={reviewKey === "rejected" && book.reviewNote ? book.reviewNote : undefined}
             >
               {chip.label}
             </span>
           )}
-          <span className={`inline-flex items-center gap-1 ${status.className}`} aria-live="polite">
+          <span className={`inline-flex shrink-0 items-center gap-1 ${status.className}`} title={status.label} aria-live="polite">
             {StatusIcon ? (
               <StatusIcon className={`h-3 w-3 ${autoSaving ? "animate-spin" : ""}`} />
             ) : (
               <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
             )}
-            {status.label}
+            <span className={guide.open && !saveError ? "max-md:sr-only" : ""}>{status.label}</span>
           </span>
           <span className="hidden text-zinc-300 md:inline">·</span>
           <input
@@ -162,25 +169,29 @@ export function BookMetaPanel() {
             onKeyDown={(event) => {
               if (event.key === "Enter") event.currentTarget.blur();
             }}
-            className="hidden min-w-0 max-w-36 bg-transparent text-zinc-400 outline-none placeholder:text-zinc-300 focus:text-zinc-600 md:block"
+            className={`${guide.open ? "" : "hidden md:block"} min-w-0 max-w-36 bg-transparent text-zinc-500 outline-none placeholder:text-zinc-400 focus:text-zinc-700`}
             placeholder="Add author"
+            data-guide="author"
             aria-label="Book author"
           />
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+        {guide.control}
         <button
           type="button"
           onClick={async () => {
             try {
               await handleSave();
+              guide.previewReady();
               router.push(`/books/${bookId}/reader`);
             } catch {
               // Save status already exposes the failure; stay in the editor.
             }
           }}
           disabled={saving}
+          data-guide="preview"
           aria-label="Preview book"
           className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-[13px] font-semibold text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-50 disabled:opacity-50"
         >
@@ -198,6 +209,7 @@ export function BookMetaPanel() {
           <span className="hidden 2xl:inline">Save draft</span>
         </button>
         <PopoverButton
+          guideTarget="review"
           title={isAdmin ? "Publish" : "Submit for review"}
           align="end"
           disabled={saving}

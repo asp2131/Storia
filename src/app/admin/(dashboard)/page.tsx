@@ -1,6 +1,7 @@
 // Disable prerendering for admin pages
 export const dynamic = "force-dynamic";
 
+import { GuideInvitation } from "@/components/book-guide/GuideInvitation";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { getAuth } from "@/lib/auth";
@@ -113,6 +114,14 @@ export default async function AdminDashboardPage() {
           </h1>
         </div>
       </div>
+
+      {user.role === "author" && (
+        <GuideInvitation
+          userId={user.id}
+          firstBook={counts.length === 0}
+          drafts={queue.map(({ id, title }) => ({ id: id.toString(), title }))}
+        />
+      )}
 
       <section className="flex flex-col bg-[var(--studio-card)] border border-[var(--studio-rule)] border-l-[3px] border-l-[var(--studio-amber)]">
         <div className="flex items-baseline justify-between gap-5 px-6 pt-5 pb-4">

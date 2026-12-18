@@ -17,7 +17,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { requireBookAccess } from "@/lib/admin-auth";
+import { aiAdminOnly, requireBookAccess } from "@/lib/admin-auth";
 import { createClient } from "@supabase/supabase-js";
 import { prisma } from "@/lib/prisma";
 import {
@@ -211,6 +211,8 @@ export async function POST(
 ) {
   const access = await requireBookAccess((await params).id);
   if (access instanceof NextResponse) return access;
+  const aiDenied = aiAdminOnly(access.user);
+  if (aiDenied) return aiDenied;
 
   const supabase = buildSupabaseClient();
   if (!supabase) {

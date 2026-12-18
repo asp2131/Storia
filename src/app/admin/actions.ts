@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
 import { requireStudio } from "@/lib/admin-auth";
 
-export async function createBookDraft() {
+async function insertDraft() {
   // Server actions are publicly callable endpoints — gate them like routes.
   const authResult = await requireStudio();
   if (authResult instanceof NextResponse) {
@@ -51,5 +51,19 @@ export async function createBookDraft() {
     },
   });
 
-  redirect(`/admin/books/${book.id}/edit`);
+  return `/admin/books/${book.id}/edit`;
+}
+
+export async function createBookDraft() {
+  redirect(await insertDraft());
+}
+
+export async function createGuidedDraft() {
+  let path: string;
+  try {
+    path = await insertDraft();
+  } catch {
+    return { error: true };
+  }
+  redirect(`${path}?guide=start`);
 }

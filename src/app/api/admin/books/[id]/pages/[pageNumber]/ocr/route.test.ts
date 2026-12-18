@@ -32,6 +32,7 @@ vi.mock("@/lib/admin-auth", () => {
     requireBookAccess: vi.fn(async () => ({ user, isOwner: false })),
     assertBookAccess: vi.fn(async () => null),
     assertPageAccess: vi.fn(async () => null),
+    aiAdminOnly: vi.fn(() => null),
   };
 });
 
