@@ -1,3 +1,4 @@
+import { createMediaResolver } from "@/lib/media/resolve";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import {
@@ -73,7 +74,7 @@ function toBreakdownSegmentArray(
   return segments.length > 0 ? segments : undefined;
 }
 
-function toRowEntry(row: {
+function toRowEntry(media: ReturnType<typeof createMediaResolver>, row: {
   id: bigint;
   normalized_word: string;
   display_word: string | null;
@@ -107,8 +108,8 @@ function toRowEntry(row: {
   });
 
   const audio: PublishedWordPronunciation["audio"] = {
-    ...(urls.fullWord ? { fullWord: { url: urls.fullWord } } : {}),
-    ...(urls.breakdown ? { breakdown: { url: urls.breakdown } } : {}),
+    ...(urls.fullWord ? { fullWord: { url: media.url(urls.fullWord) } } : {}),
+    ...(urls.breakdown ? { breakdown: { url: media.url(urls.breakdown) } } : {}),
   };
 
   return {
@@ -150,9 +151,10 @@ export async function GET(
       orderBy: { normalized_word: "asc" },
     });
 
+    const media = createMediaResolver();
     const entries: Record<string, ManifestEntry> = {};
     for (const row of rows) {
-      entries[row.normalized_word] = toRowEntry(row);
+      entries[row.normalized_word] = toRowEntry(media, row);
     }
 
     const manifest: Manifest = {

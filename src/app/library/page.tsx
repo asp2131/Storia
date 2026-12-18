@@ -1,3 +1,4 @@
+import { createMediaResolver } from "@/lib/media/resolve";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import LibraryClient from "./LibraryClient";
@@ -29,6 +30,7 @@ interface BookRow {
 }
 
 export default async function LibraryPage() {
+  const media = createMediaResolver();
   let initialBooks: {
     id: string;
     title: string;
@@ -64,7 +66,7 @@ export default async function LibraryPage() {
       title: book.title,
       author: book.author,
       artworkProvenance: book.artwork_provenance,
-      coverUrl: book.cover_url,
+      coverUrl: media.url(book.cover_url),
       description: book.description,
       totalPages: book.total_pages,
       metadata: book.metadata as Record<string, unknown> | null,
