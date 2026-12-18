@@ -11,6 +11,8 @@ vi.mock("./verified-public-keys.json", () => ({
   default: [
     "storia-storage/books/1/page.png",
     "character assets/books/niño + 50% #1?.mp3",
+    "storia-storage/cover-images/Image Jun 29, 2026.png",
+    "storia-storage/audio/Calm_&_Bright.mp3",
     // Even a malformed inventory must never publish these.
     "storia-storage/user-narrations/account/take.m4a",
     "storia-storage/books/../secret",
@@ -34,6 +36,14 @@ describe("public media presentation", () => {
     expect(url(origin + key)).toBe(target + key);
     expect(url(url(origin + key))).toBe(target + key);
     expect(url(null)).toBeNull();
+  });
+
+  it("re-encodes legal raw characters to the canonical form the edge serves", () => {
+    const { url } = createMediaResolver();
+    expect(url(origin + "storia-storage/cover-images/Image%20Jun%2029,%202026.png?v=1"))
+      .toBe(target + "storia-storage/cover-images/Image%20Jun%2029%2C%202026.png?v=1");
+    expect(url(origin + "storia-storage/audio/Calm_&_Bright.mp3"))
+      .toBe(target + "storia-storage/audio/Calm_%26_Bright.mp3");
   });
 
   it("uses the public Supabase setting only if the server setting is missing", () => {

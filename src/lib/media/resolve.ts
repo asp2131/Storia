@@ -54,7 +54,10 @@ export function createMediaResolver() {
     for (const param of parsed.searchParams.keys()) {
       if (!["v", "version", "download", "t"].includes(param)) return value;
     }
-    return target + "/" + relative;
+    // Canonical encoding: the edge worker matches encodeURIComponent paths
+    // exactly, but DB URLs may carry raw "&", "," or other legal characters.
+    const path = relative.split(/[?#]/, 1)[0];
+    return target + "/" + key.split("/").map(encodeURIComponent).join("/") + relative.slice(path.length);
   }
 
   // Older reader clients consume either an audio URL or a pair of URLs per word.
