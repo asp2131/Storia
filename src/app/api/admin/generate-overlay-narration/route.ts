@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { assertBookAccess, requireStudio } from "@/lib/admin-auth";
+import { aiAdminOnly, assertBookAccess, requireStudio } from "@/lib/admin-auth";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { createClient } from "@supabase/supabase-js";
@@ -37,6 +37,8 @@ function buildSupabaseClient() {
 export async function POST(request: NextRequest) {
   const authResult = await requireStudio();
   if (authResult instanceof NextResponse) return authResult;
+  const aiDenied = aiAdminOnly(authResult.user);
+  if (aiDenied) return aiDenied;
 
   const supabase = buildSupabaseClient();
   if (!supabase) {

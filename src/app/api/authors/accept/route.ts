@@ -88,8 +88,9 @@ export async function POST(request: NextRequest) {
     const currentRole =
       (session.user as { role?: string }).role ?? "user";
 
-    // Never demote an admin who happens to redeem an invite.
-    if (currentRole === "user") {
+    // Never demote an admin who happens to redeem an invite. An invite is the
+    // one way back for a revoked creator.
+    if (currentRole === "user" || currentRole === "revoked") {
       await prisma.user.update({
         where: { id: session.user.id },
         data: { role: "author" },

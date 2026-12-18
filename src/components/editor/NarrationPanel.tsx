@@ -55,6 +55,7 @@ export function NarrationPanel({
     selectedVoiceId,
     setSelectedVoiceId,
     voicesLoading,
+    aiEnabled,
     voiceSettings,
     setVoiceSettings,
     generating: generatingNarration,
@@ -149,7 +150,8 @@ export function NarrationPanel({
           />
         )}
 
-        {/* AI Generate */}
+        {/* AI Generate (admin-only, see aiAdminOnly) */}
+        {aiEnabled && (
         <div className="space-y-3 border-t border-zinc-100 pt-3">
           <span className="flex items-center gap-1.5 text-xs font-semibold text-[var(--editor-accent)]">
             <Wand2 className="w-3.5 h-3.5" />
@@ -302,6 +304,7 @@ export function NarrationPanel({
             </p>
           )}
         </div>
+        )}
 
         {/* Sync preview */}
         {wordTimestamps.length > 0 && (

@@ -339,12 +339,10 @@ export default function HomeClient() {
         {/* Desktop nav */}
         <nav className="hidden md:flex items-center gap-4 text-sm font-mono tracking-widest uppercase">
           <a
-            href="https://docs.google.com/forms/d/e/1FAIpQLSegvGBKgH1dQtc0CQzYV-c0j3URU6U25lZdM_m57xpH5qExaw/viewform?usp=preview"
-            target="_blank"
-            rel="noopener noreferrer"
+            href="/admin/login"
             className="text-white/50 hover:text-white transition-colors duration-300 text-xs font-semibold tracking-wider"
           >
-            For Authors
+            For Creators
           </a>
           {currentUser ? (
             <a
@@ -408,12 +406,10 @@ export default function HomeClient() {
             onClick={(e) => e.stopPropagation()}
           >
             <a
-              href="https://docs.google.com/forms/d/e/1FAIpQLSegvGBKgH1dQtc0CQzYV-c0j3URU6U25lZdM_m57xpH5qExaw/viewform?usp=preview"
-              target="_blank"
-              rel="noopener noreferrer"
+              href="/admin/login"
               className="px-4 py-3 rounded-xl text-white/70 hover:text-white hover:bg-white/10 transition-all text-sm font-semibold tracking-wider"
             >
-              For Authors
+              For Creators
             </a>
             {currentUser ? (
               <a

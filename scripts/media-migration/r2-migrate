@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Single destination per sandbox. Pass only its expiring credential on stdin.
+set -euo pipefail
+umask 077
+cd -- "$(dirname -- "$0")"
+[[ $# == 4 ]] || { echo "usage: ./r2-migrate check|copy|verify run-id bucket session-directory" >&2; exit 2; }
+mode=$1
+run=$2
+bucket=$3
+sessions=$4
+[[ $mode == check || $mode == copy || $mode == verify ]] || exit 2
+[[ $run =~ ^run-[a-z0-9-]{1,50}$ ]] || exit 2
+[[ $bucket == loratone-media || $bucket == loratone-private ]] || exit 2
+[[ $sessions =~ ^/private/tmp/loratone-migration-[a-zA-Z0-9_-]+$ ]] || exit 2
+credential="$sessions/$bucket.json"
+root="$PWD/.lab/$run"
+for f in "$sessions" "$credential" "$PWD/.lab" "$root" "$root/$bucket" "$PWD/transfer.py"; do
+  [[ -O "$f" && ! -L "$f" ]] || exit 2
+done
+[[ $(stat -f %Lp "$credential") == 600 && $(stat -f %Lp "$sessions") == 700 ]] || exit 2
+args=(run -i --rm --pull=never --read-only --cap-drop=ALL --security-opt=no-new-privileges
+      --user "$(id -u):$(id -g)" --pids-limit=48 --memory=384m --cpus=2
+      --mount "type=bind,src=$PWD/transfer.py,dst=/worker.py,readonly")
+if [[ $mode != check ]]; then
+  [[ -f "$root/$bucket/ready.json" ]] || exit 2
+  args+=(--mount "type=bind,src=$root/$bucket,dst=/staged,readonly")
+fi
+log=$(mktemp "$root/$bucket-$mode.XXXXXXXX")
+docker --host unix:///var/run/docker.sock "${args[@]}" storia-synthetic-s3:1 python -I -B /worker.py "$mode" "$bucket" < "$credential" > "$log"
+tail -1 "$log"
+echo "Saved receipt: $log"

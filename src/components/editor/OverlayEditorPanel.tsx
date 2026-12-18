@@ -125,6 +125,7 @@ export function OverlayEditorPanel() {
           <div className="grid h-full place-items-center p-8">
             <button
               type="button"
+              data-guide="art"
               onClick={triggerImagePicker}
               className="editor-pop flex aspect-[4/5] w-full max-w-sm flex-col items-center justify-center rounded-2xl border-2 border-dashed border-zinc-300 bg-white text-zinc-400 shadow-lg transition hover:border-[var(--editor-accent)] hover:bg-[var(--editor-accent-faint)]"
             >

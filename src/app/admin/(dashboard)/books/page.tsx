@@ -4,6 +4,7 @@
 export const dynamic = 'force-dynamic';
 
 import { useEffect, useMemo, useState, useTransition } from "react";
+import { GuideInvitation } from "@/components/book-guide/GuideInvitation";
 import { createBookDraft } from "@/app/admin/actions";
 import { useSession } from "@/lib/auth-client";
 import {
@@ -88,6 +89,8 @@ export default function AdminBooksPage() {
   const [error, setError] = useState<string | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [coverUploading, setCoverUploading] = useState(false);
+  const [coverError, setCoverError] = useState<string | null>(null);
   const [editingBook, setEditingBook] = useState<AdminBook | null>(null);
   const [isPendingCreation, startTransition] = useTransition();
 
@@ -144,8 +147,27 @@ export default function AdminBooksPage() {
     };
   }, [searchQuery, reviewFilter]);
 
+  /** Upload a cover image into the book's folder and point the form at it. */
+  const uploadCover = async (file: File) => {
+    if (!editingBook) return;
+    setCoverUploading(true);
+    setCoverError(null);
+    const body = new FormData();
+    body.append("file", file);
+    body.append("bookId", editingBook.id);
+    const res = await fetch("/api/admin/uploads", { method: "POST", body });
+    const data = await res.json().catch(() => ({}));
+    setCoverUploading(false);
+    if (!res.ok || !data.url) {
+      setCoverError(data.error ?? "Could not upload the cover.");
+      return;
+    }
+    setFormState((prev) => ({ ...prev, coverUrl: data.url }));
+  };
+
   const openEditModal = (book: AdminBook) => {
     setEditingBook(book);
+    setCoverError(null);
     setFormState({
       title: book.title ?? "",
       author: book.author ?? "",
@@ -283,6 +305,14 @@ export default function AdminBooksPage() {
         </button>
       </div>
 
+      {session?.user?.role === "author" && !loading && !error && !searchQuery && !reviewFilter && (
+        <GuideInvitation
+          userId={session.user.id}
+          firstBook={books.length === 0}
+          drafts={books.filter((book) => !book.isPublished && book.reviewStatus !== "submitted")}
+        />
+      )}
+
       <div className="mb-2">
         <label className="flex flex-col min-w-40 h-12 w-full">
           <div className="flex w-full flex-1 items-stretch rounded-lg h-full">
@@ -367,9 +397,41 @@ export default function AdminBooksPage() {
               {!loading && !error && books.length === 0 && (
                 <tr>
                   <td colSpan={6} className="h-32 text-center text-[var(--studio-ink-muted)]">
-                    {searchQuery
-                      ? `No books found matching "${searchQuery}"`
-                      : "No books yet. Upload your first book to get started!"}
+                    {searchQuery || reviewFilter ? (
+                      `No books found matching "${searchQuery}"`
+                    ) : (
+                      <div className="mx-auto max-w-md space-y-4 py-8 text-left">
+                        <p className="font-serif text-2xl text-[var(--studio-ink)]">
+                          Creating a book on your own
+                        </p>
+                        <ol className="list-decimal space-y-2 pl-5 text-sm text-[var(--studio-ink-2)]">
+                          <li>
+                            Press <strong>New book</strong>, then name your book in the editor.
+                            Add a cover from <strong>Details</strong> on this shelf.
+                          </li>
+                          <li>
+                            Drop your page images into the editor. A folder works,
+                            sorted by name (01.png, 02.png…).
+                          </li>
+                          <li>
+                            Type each page&apos;s words in a text box, then record or
+                            upload your narration.
+                          </li>
+                          <li>
+                            Press <strong>Submit</strong>. We review every book before
+                            families see it.
+                          </li>
+                        </ol>
+                        <button
+                          type="button"
+                          onClick={handleCreateBookDraft}
+                          disabled={isPendingCreation}
+                          className="h-10 rounded-md bg-[var(--studio-coral)] px-5 text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--studio-on-coral)] hover:brightness-95 disabled:opacity-50"
+                        >
+                          {isPendingCreation ? "Creating…" : "Start a book"}
+                        </button>
+                      </div>
+                    )}
                   </td>
                 </tr>
               )}
@@ -557,8 +619,45 @@ export default function AdminBooksPage() {
                 </div>
               </div>
               <div className="space-y-1">
-                <label className="text-sm text-[var(--studio-ink-2)]">Cover URL</label>
+                <label className="text-sm text-[var(--studio-ink-2)]">Cover</label>
+                <div className="flex items-center gap-3">
+                  {formState.coverUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={formState.coverUrl}
+                      alt="Book cover"
+                      className="h-24 w-16 rounded border border-[var(--studio-rule-strong)] object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-24 w-16 items-center justify-center rounded border border-dashed border-[var(--studio-rule-strong)] text-[10px] text-[var(--studio-ink-muted)]">
+                      No cover
+                    </div>
+                  )}
+                  <div className="space-y-1">
+                    <label className="inline-flex cursor-pointer items-center rounded-md border border-[var(--studio-rule-strong)] bg-[var(--studio-card)] px-3 py-2 text-xs font-semibold text-[var(--studio-ink)] hover:bg-[var(--studio-rail)]">
+                      {coverUploading ? "Uploading…" : formState.coverUrl ? "Replace image" : "Upload image"}
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,image/gif"
+                        className="sr-only"
+                        disabled={coverUploading}
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          event.target.value = "";
+                          if (file) void uploadCover(file);
+                        }}
+                      />
+                    </label>
+                    <p className="text-[11px] text-[var(--studio-ink-muted)]">
+                      Tall image (2:3) works best. JPG, PNG or WebP, up to 10 MB.
+                    </p>
+                    {coverError && (
+                      <p className="text-[11px] text-[var(--studio-changes-ink)]">{coverError}</p>
+                    )}
+                  </div>
+                </div>
                 <input
+                  placeholder="…or paste an image link"
                   value={formState.coverUrl}
                   onChange={(event) =>
                     setFormState((prev) => ({

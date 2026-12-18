@@ -32,7 +32,7 @@ import { NotesPanel } from "@/components/editor/NotesPanel";
 export function AudioLibraryPanel() {
   const params = useParams();
   const bookId = params.id as string;
-  const { selectedVoiceId, voiceSettings } = useNarrationContext();
+  const { selectedVoiceId, voiceSettings, aiEnabled } = useNarrationContext();
   const audioLibrary = useAudioLibraryContext();
   const { localPages, activeView, activePage } = usePageManagerContext();
 
@@ -109,12 +109,14 @@ export function AudioLibraryPanel() {
             {[
               { id: "element" as const, label: "Layers", icon: Layers },
               { id: "audio" as const, label: "Audio", icon: Headphones },
-              { id: "words" as const, label: "Words", icon: BookOpen },
+              // Words = AI pronunciation checks, admin-only.
+              ...(aiEnabled ? [{ id: "words" as const, label: "Words", icon: BookOpen }] : []),
               { id: "notes" as const, label: "Notes", icon: StickyNote },
             ].map((tab) => (
               <button
                 key={tab.id}
                 type="button"
+                data-guide={tab.id === "audio" && visibleTab !== "audio" ? "audio" : undefined}
                 onClick={() => selectTab(tab.id)}
                 className={`flex h-[34px] flex-1 items-center justify-center gap-1.5 rounded-[7px] px-2 text-[12.5px] font-semibold transition ${
                   visibleTab === tab.id
@@ -138,7 +140,7 @@ export function AudioLibraryPanel() {
             <div className="editor-pop space-y-6">
               <NarrationPanel onDeleteNarration={() => handleDeleteAudio("narration")} />
 
-              <SfxPanel key={activePage} bookId={bookId} pageNumber={activePage} />
+              {aiEnabled && <SfxPanel key={activePage} bookId={bookId} pageNumber={activePage} />}
 
               {/* ── Ambient Soundscape ───────────────────────────────── */}
               <div className="space-y-3">
@@ -364,7 +366,7 @@ export function AudioLibraryPanel() {
             </div>
           )}
 
-          {visibleTab === "words" && (
+          {visibleTab === "words" && aiEnabled && (
             <PronunciationPanel
               bookId={bookId}
               selectedVoiceId={selectedVoiceId}

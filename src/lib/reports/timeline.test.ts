@@ -180,6 +180,18 @@ describe("loadTimeline", () => {
     expect(prisma.reader_feedback.findMany).not.toHaveBeenCalled();
   });
 
+  it("drops staff accounts from every source, keeps guests", async () => {
+    await loadTimeline({ range: "7d" }, { prisma: prisma as never });
+    const family = { role: "user" };
+    expect(prisma.mobile_analytics_events.findMany.mock.calls[0][0].where.OR).toEqual([
+      { user_id: null },
+      { user: family },
+    ]);
+    expect(prisma.reading_session.findMany.mock.calls[0][0].where.childProfile).toEqual({ user: family });
+    expect(prisma.question_attempt.findMany.mock.calls[0][0].where.childProfile).toEqual({ user: family });
+    expect(prisma.reader_feedback.findMany.mock.calls[0][0].where.user).toEqual(family);
+  });
+
   it("category filter is applied post-translation", async () => {
     prisma.question_attempt.findMany.mockResolvedValueOnce([
       {

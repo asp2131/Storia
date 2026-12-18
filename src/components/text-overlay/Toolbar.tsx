@@ -59,6 +59,7 @@ export function Toolbar({
           onClick={onAddElement}
           className="inline-flex h-[34px] items-center gap-1.5 rounded-lg bg-[var(--editor-accent)] px-3 text-xs font-semibold text-[var(--editor-on-accent)] transition hover:brightness-105"
           type="button"
+          data-guide="text"
           title="Add text (T)"
         >
           <Type className="h-4 w-4" />
@@ -70,6 +71,7 @@ export function Toolbar({
             onClick={onChangeImage}
             className="inline-flex h-[34px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-100"
             type="button"
+            data-guide="art"
             title="Replace illustration"
           >
             <ImageIcon className="h-4 w-4" />

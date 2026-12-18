@@ -27,6 +27,11 @@ export type TimelinePage = {
   pagination: { limit: number; returned: number; truncated: boolean };
 };
 
+// Staff (admin/author) accounts test the reader constantly; their page-level
+// events would bury real families in a newest-N feed. Same rule as kpis.ts.
+// ponytail: role check only, add an explicit tester list if families ever need hiding.
+const FAMILY_ACCOUNT = { role: "user" } as const;
+
 function clampLimit(input: number | undefined): number {
   if (!input || !Number.isFinite(input) || input < 1) return TIMELINE_DEFAULT_LIMIT;
   return Math.min(Math.floor(input), TIMELINE_MAX_LIMIT);
@@ -51,6 +56,7 @@ export async function loadTimeline(
     prisma.mobile_analytics_events.findMany({
       where: {
         occurred_at: { gte: since },
+        OR: [{ user_id: null }, { user: FAMILY_ACCOUNT }], // null user = guest reader
         ...(filters.childId ? { child_profile_id: filters.childId } : {}),
         ...(filters.bookId != null ? { book_id: filters.bookId } : {}),
       },
@@ -60,6 +66,7 @@ export async function loadTimeline(
     prisma.reading_session.findMany({
       where: {
         endedAt: { gte: since },
+        childProfile: { user: FAMILY_ACCOUNT },
         ...(filters.childId ? { childProfileId: filters.childId } : {}),
         ...(filters.bookId != null ? { bookId: filters.bookId } : {}),
       },
@@ -69,6 +76,7 @@ export async function loadTimeline(
     prisma.question_attempt.findMany({
       where: {
         answeredAt: { gte: since },
+        childProfile: { user: FAMILY_ACCOUNT },
         ...(filters.childId ? { childProfileId: filters.childId } : {}),
         ...(filters.bookId != null ? { bookId: filters.bookId } : {}),
       },
@@ -81,7 +89,7 @@ export async function loadTimeline(
     filters.childId || filters.bookId != null
       ? Promise.resolve([])
       : prisma.reader_feedback.findMany({
-          where: { createdAt: { gte: since } },
+          where: { createdAt: { gte: since }, user: FAMILY_ACCOUNT },
           orderBy: { createdAt: "desc" },
           take: overFetch,
         }),

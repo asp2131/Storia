@@ -1311,3 +1311,36 @@
 | 12:40 | Word-anchored SFX: prototype on Hat Trickster p3 (take2 approved), then Studio feature on feat/narration-sfx — pages.narration_sfx migration, sfx route, SfxPanel, re-bake hooks in TTS+recording routes, storage-gc refs | sfx.ts, sfxCues.ts, sfx/route.ts, SfxPanel.tsx, AudioLibraryPanel.tsx, generate-overlay-narration, narration-recording, storage-gc.mjs, schema.prisma | tests 46/46, tsc+eslint clean; not committed; prod migration pending | ~60k |
 | 18:20 | Page collaboration notes: page_notes table+migration, notes route+test, NotesPanel as 4th right-panel tab (Notes) | schema.prisma, 20261130120000_page_notes, notes/route.ts, NotesPanel.tsx, AudioLibraryPanel.tsx | tests pass, tsc+eslint clean, verified in browser (post/⌘↵/delete/page switch); not committed; prod migration pending | ~45k |
 | 12:45 | Creator readiness 1-4: live-book lock in ownership gates (reads opt out), approve/reject/unpublish emails to creator, revoke takes down live+queued books (confirm dialog), Author→Creator UI copy, editor 'Live · locked' chip/popover | admin-auth.ts(+test), review/route.ts(+test), authors/[id]/route.ts(+test), 9 GET handlers, mail.ts, BookMetaPanel.tsx, authors/layout/login/books pages | 535/535 tests, tsc clean, API lock + editor UI verified on :3100 as creator.test | ~70k |
+| 09:55 | Open creator signup + admin-only AI: aiAdminOnly gate on generate-narration/overlay-narration/ocr/sfx POST/pronunciations generate; /api/creators/join (user→author, revoked blocked); revoke sets role "revoked"; studio login = signup; editor hides AI for non-admins; cover upload in Edit Book; first-book empty state; landing nav "For Creators" → /admin/login | admin-auth.ts, api/creators/join, admin/login, books/page.tsx, NarrationPanel, AudioLibraryPanel, BookEditorContext, HomeClient | 540/540 tests, tsc clean, uncommitted on feat/creator-open-signup | ~60k |
+
+## Session: 2026-12-07 19:17
+
+| Time | Action | File(s) | Outcome | ~Tokens |
+|------|--------|---------|---------|--------|
+| 19:20 | Edited src/lib/reports/timeline.test.ts | expanded (+12 lines) | ~201 |
+| 19:20 | admin timeline: exclude staff (role!=user) accounts so testers don't bury kids in newest-50 feed | src/lib/reports/timeline.ts, timeline.test.ts | tests 6/6 pass | ~3000 |
+| 19:20 | Session end: 1 writes across 1 files (timeline.test.ts) | 0 reads | ~201 tok |
+| 19:24 | Session end: 1 writes across 1 files (timeline.test.ts) | 0 reads | ~201 tok |
+| 19:29 | Session end: 1 writes across 1 files (timeline.test.ts) | 0 reads | ~201 tok |
+
+## Session: 2026-12-14 21:27
+
+| Time | Action | File(s) | Outcome | ~Tokens |
+|------|--------|---------|---------|--------|
+| 21:33 | Edited src/components/StoriaCalmLanding.tsx | expanded (+35 lines) | ~708 |
+| 21:33 | Edited src/components/StoriaCalmLanding.tsx | 2→5 lines | ~92 |
+| 21:33 | Edited src/components/StoriaCalmLanding.tsx | CSS: https | ~144 |
+| 21:33 | Edited src/components/StoriaCalmLanding.tsx | CSS: handoff, ponytail, screen | ~449 |
+| 21:33 | Edited src/components/StoriaCalmLanding.tsx | CSS: objectPosition | ~190 |
+| 21:33 | Edited src/components/StoriaCalmLanding.tsx | CSS: objectPosition | ~170 |
+| 21:33 | Edited src/components/StoriaCalmLanding.tsx | 7 → 11 | ~9 |
+| 21:33 | Edited src/components/StoriaCalmLanding.tsx | CSS: background | ~540 |
+| 21:36 | Dec 2 'Try it sooner' handoff: try-it block after 03·Feel (?src=feel → #/book/54), founder headshots, app icon nav/footer/favicon, partner-logo press cards + media row, 10 shelf books/11 copy, footer Krish Sounds LLC + ?src=footer | StoriaCalmLanding.tsx/.css, SiteChrome.tsx, src/app/favicon.ico, src/app/apple-icon.png, public/storia-landing/* | tsc+eslint clean, verified 1384px + 390px in Chrome | ~60k |
+| 21:36 | Session end: 8 writes across 1 files (StoriaCalmLanding.tsx) | 12 reads | ~20889 tok |
+| 21:36 | Session end: 8 writes across 1 files (StoriaCalmLanding.tsx) | 12 reads | ~20889 tok |
+| 21:38 | Try-it link switched to user-given path URL app.loratone.com/book/54 (+?src=feel) | StoriaCalmLanding.tsx | done | ~1k |
+| 21:38 | Session end: 8 writes across 1 files (StoriaCalmLanding.tsx) | 12 reads | ~20889 tok |
+| 21:43 | Hero h1 -> 'Loratone', sub -> 'Books that sound amazing' (user copy) | StoriaCalmLanding.tsx | verified on user's :3000 dev | ~2k |
+| 21:43 | Session end: 8 writes across 1 files (StoriaCalmLanding.tsx) | 12 reads | ~20889 tok |
+| 21:49 | Hero tagline enlarged: display font, clamp(26px,2.8vw,38px), 24px mobile | StoriaCalmLanding.css | done | ~1k |
+| 21:50 | Session end: 8 writes across 1 files (StoriaCalmLanding.tsx) | 12 reads | ~20889 tok |
