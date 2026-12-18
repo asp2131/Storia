@@ -1,3 +1,4 @@
+import { createMediaResolver } from "@/lib/media/resolve";
 import { NextRequest, NextResponse } from "next/server";
 import { validateChildAccess } from "@/lib/child-auth";
 import { prisma } from "@/lib/prisma";
@@ -9,6 +10,7 @@ function computeStatus(currentPage: number, completedAt: Date | null): string {
 }
 
 export async function GET(request: NextRequest) {
+  const media = createMediaResolver();
   const searchParams = request.nextUrl.searchParams;
   const search = searchParams.get("search") || "";
   const genre = searchParams.get("genre") || "";
@@ -197,7 +199,7 @@ export async function GET(request: NextRequest) {
         title: book.title,
         author: book.author,
         artworkProvenance: book.artwork_provenance,
-        coverUrl: book.cover_url,
+        coverUrl: media.url(book.cover_url),
         description: book.description,
         totalPages: book.total_pages,
         metadata: book.metadata,
