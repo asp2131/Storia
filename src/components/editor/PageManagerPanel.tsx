@@ -330,6 +330,7 @@ export function PageManagerPanel() {
       <div className="shrink-0 border-t border-zinc-200/70 p-3.5">
         <button
           type="button"
+          data-guide="pages"
           onClick={handleAddPage}
           className="flex h-[38px] w-full items-center justify-center gap-1.5 rounded-[9px] border border-dashed border-zinc-300 bg-white text-[13px] font-semibold text-zinc-700 transition hover:border-[var(--editor-accent)] hover:bg-[var(--editor-accent-faint)] hover:text-[var(--editor-accent)]"
         >

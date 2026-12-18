@@ -1,0 +1,16 @@
+.guide-ring {
+  box-shadow: 0 0 0 3px white, 0 0 0 7px rgb(237 97 81 / 24%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .guide-ring {
+    animation: guide-pulse 1.2s ease-out 2;
+    transition: left 240ms, top 240ms, width 240ms, height 240ms;
+  }
+  @keyframes guide-pulse {
+    50% { box-shadow: 0 0 0 3px white, 0 0 0 12px rgb(237 97 81 / 12%); }
+  }
+  .guide-copy { animation: guide-in 180ms ease-out; }
+  @keyframes guide-in {
+    from { opacity: 0; transform: translateY(4px); }
+  }
+}

@@ -1,3 +1,4 @@
+import { createMediaResolver } from "@/lib/media/resolve";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 
@@ -23,6 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (!book) return { title: "Book Not Found" };
 
+  const coverUrl = createMediaResolver().url(book.cover_url);
   const description =
     book.description ||
     `Read "${book.title}" by ${book.author} with immersive AI narration and soundscapes on Loratone.`;
@@ -33,14 +35,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     openGraph: {
       title: `${book.title} by ${book.author}`,
       description,
-      images: book.cover_url ? [{ url: book.cover_url, alt: book.title }] : [],
+      images: coverUrl ? [{ url: coverUrl, alt: book.title }] : [],
       type: "book",
     },
     twitter: {
       card: "summary_large_image",
       title: `${book.title} by ${book.author}`,
       description,
-      images: book.cover_url ? [book.cover_url] : [],
+      images: coverUrl ? [coverUrl] : [],
     },
   };
 }
@@ -70,7 +72,7 @@ export default async function BookLayout({ params, children }: Props) {
               name: book.title,
               author: { "@type": "Person", name: book.author },
               description: book.description,
-              image: book.cover_url,
+              image: createMediaResolver().url(book.cover_url),
               url: `https://loratone.kids/books/${id}/reader`,
               publisher: { "@type": "Organization", name: "Loratone" },
             }),

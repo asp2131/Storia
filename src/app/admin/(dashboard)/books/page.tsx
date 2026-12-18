@@ -4,6 +4,7 @@
 export const dynamic = 'force-dynamic';
 
 import { useEffect, useMemo, useState, useTransition } from "react";
+import { GuideInvitation } from "@/components/book-guide/GuideInvitation";
 import { createBookDraft } from "@/app/admin/actions";
 import { useSession } from "@/lib/auth-client";
 import {
@@ -304,6 +305,14 @@ export default function AdminBooksPage() {
         </button>
       </div>
 
+      {session?.user?.role === "author" && !loading && !error && !searchQuery && !reviewFilter && (
+        <GuideInvitation
+          userId={session.user.id}
+          firstBook={books.length === 0}
+          drafts={books.filter((book) => !book.isPublished && book.reviewStatus !== "submitted")}
+        />
+      )}
+
       <div className="mb-2">
         <label className="flex flex-col min-w-40 h-12 w-full">
           <div className="flex w-full flex-1 items-stretch rounded-lg h-full">
@@ -393,12 +402,12 @@ export default function AdminBooksPage() {
                     ) : (
                       <div className="mx-auto max-w-md space-y-4 py-8 text-left">
                         <p className="font-serif text-2xl text-[var(--studio-ink)]">
-                          Make your first book
+                          Creating a book on your own
                         </p>
                         <ol className="list-decimal space-y-2 pl-5 text-sm text-[var(--studio-ink-2)]">
                           <li>
-                            Press <strong>New book</strong>, then add a title and cover
-                            from <strong>Edit</strong>.
+                            Press <strong>New book</strong>, then name your book in the editor.
+                            Add a cover from <strong>Details</strong> on this shelf.
                           </li>
                           <li>
                             Drop your page images into the editor. A folder works,

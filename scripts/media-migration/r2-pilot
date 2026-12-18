@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Pass only a temporary session on stdin, never a parent secret or host env.
+set -euo pipefail
+cd -- "$(dirname -- "$0")"
+[[ ${2:-} =~ ^/private/tmp/loratone-r2-[a-zA-Z0-9_-]+/session\.json$ ]] || exit 2
+[[ -f "$2" && ! -L "$2" && -O "$2" && ! -L "${2%/*}" ]] || exit 2
+args=(run -i --rm --pull=never --read-only --cap-drop=ALL --security-opt=no-new-privileges
+      --user "$(id -u):$(id -g)" --pids-limit=32 --memory=256m --cpus=1
+      --mount "type=bind,src=$PWD/pilot_worker.py,dst=/worker.py,readonly")
+case "$1" in
+  browser) [[ $# == 2 && ! -t 1 ]] || exit 2 ;;
+  check) [[ $# == 2 ]] || exit 2 ;;
+  upload|compare)
+    [[ $# == 3 && $3 =~ ^/private/tmp/storia-public-[A-Za-z0-9]+$ && ! -L $3 && -d $3 && -O $3 ]] || exit 2
+    args+=(--mount "type=bind,src=$3,dst=/sample,readonly") ;;
+  *) exit 2 ;;
+esac
+docker --host unix:///var/run/docker.sock "${args[@]}" storia-synthetic-s3:1 python -I -B /worker.py "$1" < "$2"

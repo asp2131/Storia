@@ -192,7 +192,7 @@ export function PageNarrationRecorder({
   }, [stopStream]);
 
   return (
-    <div className="space-y-3 border-t border-zinc-100 pt-3">
+    <div data-guide="record" className="space-y-3 border-t border-zinc-100 pt-3">
       <span className="flex items-center gap-1.5 text-xs font-semibold text-rose-600">
         <Mic className="h-3.5 w-3.5" />
         Record or upload your voice

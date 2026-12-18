@@ -116,6 +116,7 @@ export function AudioLibraryPanel() {
               <button
                 key={tab.id}
                 type="button"
+                data-guide={tab.id === "audio" && visibleTab !== "audio" ? "audio" : undefined}
                 onClick={() => selectTab(tab.id)}
                 className={`flex h-[34px] flex-1 items-center justify-center gap-1.5 rounded-[7px] px-2 text-[12.5px] font-semibold transition ${
                   visibleTab === tab.id

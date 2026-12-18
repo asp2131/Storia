@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Disposable, local-only S3 integration lab. No Docker build context or host data mounts.
+set -euo pipefail
+umask 077
+cd -- "$(dirname -- "$0")"
+case "${1:-full}" in smoke|full) scale=${1:-full} ;; *) exit 2 ;; esac
+docker=(docker --host unix:///var/run/docker.sock)
+client=storia-synthetic-s3:1
+server=rustfs/rustfs@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c
+[[ ! -L .lab ]] || exit 1
+mkdir -p .lab
+folder=$(mktemp -d .lab/s3.XXXXXXXX)
+id="storia-${folder##*.}"
+echo "Report directory: $folder"
+secret=$(openssl rand -hex 20)
+cleanup() {
+  for c in worker gateway source target; do
+    "${docker[@]}" rm -fv "$id-$c" >/dev/null 2>&1 || true
+  done
+  for net in front back; do
+    "${docker[@]}" network rm "$id-$net" >/dev/null 2>&1 || true
+  done
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM
+for net in front back; do
+  "${docker[@]}" network create --internal "$id-$net" >/dev/null
+done
+args=(--pull=never --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=256
+      --tmpfs /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777)
+for store in source target; do
+  "${docker[@]}" run -d "${args[@]}" --network "$id-back" --network-alias "$store" \
+    --name "$id-$store" -e RUSTFS_ACCESS_KEY=synthetic -e RUSTFS_SECRET_KEY="$secret" \
+    -e RUSTFS_CONSOLE_ENABLE=false -e RUSTFS_OBS_LOGGER_LEVEL=warn \
+    --memory=1536m --cpus=2 "$server" >/dev/null
+done
+for file in s3_gateway.py s3_job.py; do
+  [[ -f "$file" && ! -L "$file" ]] || exit 1
+done
+# The worker sees only the gateway. No host ports, external networks or real credentials.
+args+=(--read-only --user 10001:10001 --memory=512m --cpus=2)
+for phase in seed copy resume audit; do
+  "${docker[@]}" run -d "${args[@]}" --network "$id-front" --network-alias gateway \
+    --name "$id-gateway" --mount "type=bind,src=$PWD/s3_gateway.py,dst=/gateway.py,readonly" \
+    "$client" python -I -B -u /gateway.py "$phase" >/dev/null
+  "${docker[@]}" network connect "$id-back" "$id-gateway"
+  if ! "${docker[@]}" run --rm "${args[@]}" --network "$id-front" --name "$id-worker" \
+    --mount "type=bind,src=$PWD/s3_job.py,dst=/job.py,readonly" -e LAB_SECRET="$secret" \
+    "$client" python -I -B -u /job.py "$phase" "$scale" 2>&1 | tee "$folder/$phase.log"; then
+    for c in gateway source target; do
+      "${docker[@]}" logs --tail 10 "$id-$c" 2>&1 | tail -c 1100
+    done
+    exit 1
+  fi
+  "${docker[@]}" logs "$id-gateway" > "$folder/$phase.gateway.log" 2>&1
+  if [[ "$phase" == copy ]]; then
+    for event in truncated_download busy interrupted_upload lost_ack committed_before_disconnect; do
+      grep -q "$event" "$folder/$phase.gateway.log"
+    done
+  elif [[ "$phase" == resume ]]; then
+    [[ $(grep -c persistent_outage "$folder/$phase.gateway.log") == 5 ]]
+  fi
+  "${docker[@]}" rm -f "$id-gateway" >/dev/null
+done
+echo "All phases passed"

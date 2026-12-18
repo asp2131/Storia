@@ -1,0 +1,17 @@
+{
+  "rules": [
+    {
+      "allowed": {
+        "origins": [
+          "https://loratone.com",
+          "https://www.loratone.com",
+          "https://app.loratone.com"
+        ],
+        "methods": ["GET", "HEAD"],
+        "headers": ["Range", "Content-Type", "If-None-Match", "If-Modified-Since"]
+      },
+      "exposeHeaders": ["ETag", "Content-Length", "Content-Range", "Accept-Ranges", "Last-Modified"],
+      "maxAgeSeconds": 3600
+    }
+  ]
+}

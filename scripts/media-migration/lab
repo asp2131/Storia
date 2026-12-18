@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Local synthetic data only. Never pass through project environment variables.
+set -euo pipefail
+cd -- "$(dirname -- "$0")"
+root="$(pwd -P)"
+image=python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+docker=(docker --host unix:///var/run/docker.sock)
+umask 077
+if [[ "$(id -u)" == 0 ]]; then echo "Run as an unprivileged user" >&2; exit 1; fi
+
+run() {
+  local command="$1" writable= dir file
+  shift
+  local -a args=(run --rm --pull=never --network=none --read-only
+    --user "$(id -u):$(id -g)" --cap-drop=ALL --security-opt=no-new-privileges
+    --memory=256m --cpus=2 --pids-limit=32 --tmpfs /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777)
+  for file in migration.py fixtures.py audit.py test_migration.py; do
+    [[ -f "$root/$file" && ! -L "$root/$file" ]] || exit 1
+    args+=(--mount "type=bind,src=$root/$file,dst=/tool/$file,readonly")
+  done
+  case "$command" in
+    test) "${docker[@]}" "${args[@]}" "$image" python -E -B -s /tool/test_migration.py; return ;;
+    seed) writable=source ;;
+    inventory) writable=state ;;
+    copy) writable=destination ;;
+    plan|verify|reconcile|audit) ;;
+    *) echo "Usage: ./lab test | demo [--count N] | seed [--count N] | [--run demo.ID] {inventory | plan | copy [--limit N] | verify | reconcile | audit --count N}" >&2; exit 2 ;;
+  esac
+  for dir in source state destination; do
+    [[ -d "$data/$dir" && ! -L "$data/$dir" ]] || exit 1
+    local mount="type=bind,src=$data/$dir,dst=/$dir"
+    if [[ "$dir" != "$writable" ]]; then mount+=,readonly; fi
+    args+=(--mount "$mount")
+  done
+  if [[ "$command" == audit ]]; then
+    "${docker[@]}" "${args[@]}" "$image" python -E -B -s /tool/audit.py "$@"
+  else
+    "${docker[@]}" "${args[@]}" "$image" python -E -B -s /tool/migration.py "$command" "$@"
+  fi
+}
+
+data="$root/.lab"
+[[ ! -L "$data" ]] || exit 1
+if [[ "${1:-}" == --run ]]; then
+  [[ "${2:-}" =~ ^demo\.[a-zA-Z0-9]{8}$ ]] || { echo 'Expected a demo directory name' >&2; exit 2; }
+  data="$data/$2"
+  [[ -d "$data" && ! -L "$data" ]] || exit 1
+  shift 2
+  run "${@:-help}"
+  exit
+fi
+case "${1:-}" in
+  test) run test ;;
+  demo)
+    mkdir -p "$data"
+    data=$(mktemp -d "$data/demo.XXXXXXXX")
+    echo "Synthetic run in $data" >&2
+    mkdir "$data"/{source,state,destination}
+    run seed "${@:2}"
+    run inventory
+    run plan
+    run copy --limit 3
+    run copy
+    run verify
+    run audit "${@:2}" ;;
+  seed)
+    mkdir -p "$data"
+    mkdir "$data"/{source,state,destination}
+    run "$@" ;;
+  *) run "${@:-help}" ;;
+esac

@@ -1,3 +1,4 @@
+import { createMediaResolver } from "@/lib/media/resolve";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { TextOverlayConfig } from "@/types/text-overlay";
@@ -9,6 +10,7 @@ type Params = {
 };
 
 export async function GET(_request: NextRequest, { params }: Params) {
+  const media = createMediaResolver();
   try {
     const { id } = await params;
     const bookId = BigInt(id);
@@ -74,7 +76,7 @@ export async function GET(_request: NextRequest, { params }: Params) {
         overlayElementId: row.overlay_element_id,
         voiceId: row.voice_id,
         voiceName: row.voice_name,
-        audioUrl: row.audio_url,
+        audioUrl: media.url(row.audio_url),
         sortOrder: row.sort_order,
         wordTimestamps: row.word_timestamps,
       });
@@ -140,7 +142,7 @@ export async function GET(_request: NextRequest, { params }: Params) {
         title: book.title,
         author: book.author,
         artworkProvenance: book.artwork_provenance,
-        coverUrl: book.cover_url,
+        coverUrl: media.url(book.cover_url),
         description: book.description,
         hasPronunciations,
         pronunciationManifestUrl,
@@ -152,15 +154,15 @@ export async function GET(_request: NextRequest, { params }: Params) {
           id: page.id.toString(),
           pageNumber: page.page_number,
           textContent: page.text_content,
-          imageUrl: page.image_url,
-          compositedImageUrl: page.composited_image_url,
+          imageUrl: media.url(page.image_url),
+          compositedImageUrl: media.url(page.composited_image_url),
           overlay: page.text_overlay as TextOverlayConfig | null,
-          narrationUrl: page.narration_url,
+          narrationUrl: media.url(page.narration_url),
           narrationTimestamps: page.narration_timestamps,
-          wordPronunciations: page.word_pronunciations,
+          wordPronunciations: media.inlinePronunciations(page.word_pronunciations),
           assignments: applicableAssignments.map((assignment) => ({
             id: assignment.id.toString(),
-            audioUrl: assignment.audio_url,
+            audioUrl: media.url(assignment.audio_url),
             audioType: assignment.audio_type,
             scope: assignment.scope,
             rangeStart: assignment.range_start,
