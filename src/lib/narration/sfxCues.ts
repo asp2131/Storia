@@ -56,7 +56,10 @@ export const MAX_CUES_PER_PAGE = 20;
 
 /** The bake fetches cue URLs server-side, so only our own public storage is allowed. */
 export function isOwnStorageUrl(url: unknown, supabaseUrl: string): url is string {
-  if (typeof url !== "string" || !supabaseUrl) return false;
+  if (typeof url !== "string") return false;
+  const r2 = (process.env.R2_PUBLIC_BASE_URL || "").replace(/\/$/, "");
+  if (r2 && url.startsWith(`${r2}/`)) return true;
+  if (!supabaseUrl) return false;
   return url.startsWith(`${supabaseUrl.replace(/\/$/, "")}/storage/v1/object/public/`);
 }
 

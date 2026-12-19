@@ -30,6 +30,7 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { putMedia } from "@/lib/media/store";
 import {
   synthesizeSpeech,
   synthesizeSpeechWithTimestamps,
@@ -153,20 +154,9 @@ export async function uploadPronunciationAsset(params: {
   const timestamp = Date.now();
   const storagePath = `books/${params.bookId}/pronunciations/${params.folder}/word_${params.word}_${timestamp}.${fileExt}`;
 
-  const { error } = await params.supabase.storage
-    .from(params.bucket)
-    .upload(storagePath, params.audioBuffer, {
-      contentType: params.contentType,
-      upsert: false,
-    });
-
-  if (error) throw error;
-
-  const { data } = params.supabase.storage
-    .from(params.bucket)
-    .getPublicUrl(storagePath);
-
-  return data.publicUrl;
+  return putMedia(storagePath, params.audioBuffer, params.contentType, {
+    supabase: params.supabase,
+  });
 }
 
 /**

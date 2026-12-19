@@ -1,4 +1,4 @@
-import { createClient, SupabaseClient } from "@supabase/supabase-js";
+import { putMedia, removeMedia } from "@/lib/media/store";
 
 /**
  * Storage helpers for parent-recorded narration.
@@ -8,11 +8,6 @@ import { createClient, SupabaseClient } from "@supabase/supabase-js";
  * treat `user_narration_page.audio_path` as a reference — see the referenced
  * columns list there.
  */
-
-export const NARRATION_BUCKET =
-  process.env.SUPABASE_STORAGE_BUCKET ||
-  process.env.NEXT_PUBLIC_SUPABASE_STORAGE_BUCKET ||
-  "storia-storage";
 
 /** Upload limits — a page of a picture book, not an audiobook. */
 export const MAX_RECORDING_BYTES = 10 * 1024 * 1024; // 10 MB
@@ -38,24 +33,6 @@ export function extensionForContentType(contentType: string): string {
   return EXTENSION_BY_CONTENT_TYPE[contentType.split(";")[0].trim().toLowerCase()] || "m4a";
 }
 
-let cachedClient: SupabaseClient | null = null;
-
-export function getNarrationStorageClient(): SupabaseClient {
-  if (cachedClient) return cachedClient;
-
-  const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "";
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
-
-  if (!url || !serviceRoleKey) {
-    throw new Error("Missing SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY for narration storage.");
-  }
-
-  cachedClient = createClient(url, serviceRoleKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  return cachedClient;
-}
-
 export function buildRecordingPath(args: {
   userId: string;
   bookId: string;
@@ -73,18 +50,8 @@ export async function uploadRecording(args: {
   audio: Buffer;
   contentType: string;
 }): Promise<string> {
-  const supabase = getNarrationStorageClient();
-
-  const { error } = await supabase.storage
-    .from(NARRATION_BUCKET)
-    .upload(args.path, args.audio, { contentType: args.contentType, upsert: false });
-
-  if (error) {
-    throw new Error(`Failed to upload recording: ${error.message}`);
-  }
-
-  const { data } = supabase.storage.from(NARRATION_BUCKET).getPublicUrl(args.path);
-  return data.publicUrl;
+  // user-narrations/ stays on Supabase; book media follows STORAGE_PROVIDER.
+  return putMedia(args.path, args.audio, args.contentType);
 }
 
 /**
@@ -95,12 +62,5 @@ export async function removeRecordings(paths: string[]): Promise<void> {
   const cleaned = paths.filter((p) => p && p.length > 0);
   if (cleaned.length === 0) return;
 
-  const supabase = getNarrationStorageClient();
-  const { error } = await supabase.storage.from(NARRATION_BUCKET).remove(cleaned);
-
-  if (error) {
-    // Orphaned audio is recoverable via storage GC; failing the request here
-    // would strand the caller with rows already deleted.
-    console.warn(`[narration] failed to remove ${cleaned.length} object(s): ${error.message}`);
-  }
+  await removeMedia(cleaned);
 }

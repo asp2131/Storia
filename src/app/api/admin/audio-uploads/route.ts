@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { assertBookAccess, requireStudio } from "@/lib/admin-auth";
+import { putMedia } from "@/lib/media/store";
 
 const supabaseUrl =
   process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "";
@@ -80,35 +81,22 @@ export async function POST(request: NextRequest) {
       ? `books/${bookId}/audio/${safeName}_${timestamp}_${random}.${ext}`
       : `audio/uploads/${safeName}_${timestamp}_${random}.${ext}`;
 
-    const bucket =
-      process.env.SUPABASE_STORAGE_BUCKET ||
-      process.env.NEXT_PUBLIC_SUPABASE_STORAGE_BUCKET ||
-      "storia-storage";
-
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
-    const { error: uploadError } = await supabase.storage
-      .from(bucket)
-      .upload(filePath, buffer, {
-        contentType: file.type || "audio/mpeg",
-        upsert: false,
-      });
-
-    if (uploadError) {
-      console.error("[audio-uploads] Failed:", uploadError);
+    let url: string;
+    try {
+      url = await putMedia(filePath, buffer, file.type || "audio/mpeg");
+    } catch (uploadError) {
+      console.error("[audio-uploads] Failed to upload:", uploadError);
       return NextResponse.json(
-        { error: uploadError.message || "Failed to upload audio." },
+        { error: "Failed to upload file." },
         { status: 500 }
       );
     }
 
-    const { data: urlData } = supabase.storage
-      .from(bucket)
-      .getPublicUrl(filePath);
-
     return NextResponse.json({
-      url: urlData.publicUrl,
+      url,
       path: filePath,
       name: file.name,
       size: file.size,

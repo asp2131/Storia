@@ -3,8 +3,8 @@ import { aiAdminOnly, assertBookAccess, requireStudio } from "@/lib/admin-auth";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { createClient } from "@supabase/supabase-js";
+import { putMedia, removeMedia, storagePathFromUrl } from "@/lib/media/store";
 import {
-  extractStoragePath,
   normalizeVoiceSettings,
   resolveElevenLabsVoice,
   synthesizeSpeechWithTimestamps,
@@ -129,10 +129,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const bucket =
-      process.env.SUPABASE_STORAGE_BUCKET ||
-      process.env.NEXT_PUBLIC_SUPABASE_STORAGE_BUCKET ||
-      "storia-storage";
 
     const results: Array<{
       overlayElementId: string;
@@ -158,9 +154,9 @@ export async function POST(request: NextRequest) {
         LIMIT 1
       `;
       if (existing[0]?.audio_url) {
-        const oldPath = extractStoragePath(existing[0].audio_url, bucket);
+        const oldPath = storagePathFromUrl(existing[0].audio_url);
         if (oldPath) {
-          await supabase.storage.from(bucket).remove([oldPath]);
+          await removeMedia([oldPath]);
           console.log(`[generate-overlay-narration] Deleted old file: ${oldPath}`);
         }
       }
@@ -178,21 +174,17 @@ export async function POST(request: NextRequest) {
       const safeElementId = item.overlayElementId.replace(/[^a-zA-Z0-9_-]/g, "_");
       const filePath = `books/${bookId}/overlay-narration/page_${pageNumber}/element_${safeElementId}_${timestamp}_${random}.mp3`;
 
-      const { error: uploadError } = await supabase.storage
-        .from(bucket)
-        .upload(filePath, generated.audioBuffer, {
-          contentType: generated.contentType || "audio/mpeg",
-          upsert: false,
+      let elementUrl: string;
+      try {
+        elementUrl = await putMedia(filePath, generated.audioBuffer, generated.contentType || "audio/mpeg", {
+          supabase,
         });
-
-      if (uploadError) {
+      } catch {
         return NextResponse.json(
           { error: `Failed to upload narration for element ${item.overlayElementId}.` },
           { status: 500 }
         );
       }
-
-      const { data: urlData } = supabase.storage.from(bucket).getPublicUrl(filePath);
 
       const now = new Date();
       await prisma.$executeRaw`
@@ -213,7 +205,7 @@ export async function POST(request: NextRequest) {
           ${resolvedVoice.voiceId},
           ${resolvedVoice.voiceName || item.voiceName || null},
           ${item.text},
-          ${urlData.publicUrl},
+          ${elementUrl},
           ${JSON.stringify(generated.wordTimestamps)}::jsonb,
           ${item.sortOrder},
           ${now},
@@ -233,7 +225,7 @@ export async function POST(request: NextRequest) {
         overlayElementId: item.overlayElementId,
         voiceId: resolvedVoice.voiceId,
         voiceName: resolvedVoice.voiceName,
-        audioUrl: urlData.publicUrl,
+        audioUrl: elementUrl,
         audioBuffer: generated.audioBuffer,
         wordTimestamps: generated.wordTimestamps,
         sortOrder: item.sortOrder,
@@ -268,24 +260,22 @@ export async function POST(request: NextRequest) {
         select: { narration_url: true },
       });
       if (existingPage?.narration_url) {
-        const oldPath = extractStoragePath(existingPage.narration_url, bucket);
+        const oldPath = storagePathFromUrl(existingPage.narration_url);
         if (oldPath && oldPath.includes("_stitched_")) {
-          await supabase.storage.from(bucket).remove([oldPath]);
+          await removeMedia([oldPath]);
         }
       }
 
-      const { error: stitchUploadError } = await supabase.storage
-        .from(bucket)
-        .upload(stitchedPath, stitchedBuffer, {
-          contentType: "audio/mpeg",
-          upsert: false,
-        });
+      let stitchUploadError: unknown = null;
+      try {
+        stitchedUrl = await putMedia(stitchedPath, stitchedBuffer, "audio/mpeg", { supabase });
+      } catch (error) {
+        stitchUploadError = error;
+      }
 
       if (stitchUploadError) {
         console.error("[generate-overlay-narration] Failed to upload stitched file:", stitchUploadError);
       } else {
-        const { data: stitchedUrlData } = supabase.storage.from(bucket).getPublicUrl(stitchedPath);
-        stitchedUrl = stitchedUrlData.publicUrl;
 
         // Write stitched narration to pages table for v1 readers (Flutter)
         await prisma.pages.update({
