@@ -17,6 +17,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     { url: "https://loratone.kids", changeFrequency: "weekly", priority: 1.0 },
+    { url: "https://loratone.kids/about", changeFrequency: "monthly", priority: 0.8 },
     { url: "https://loratone.kids/library", changeFrequency: "daily", priority: 0.9 },
     { url: "https://loratone.kids/privacy-policy", changeFrequency: "monthly", priority: 0.4 },
     { url: "https://loratone.kids/whats-new", changeFrequency: "weekly", priority: 0.7 },

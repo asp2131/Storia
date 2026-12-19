@@ -17,25 +17,13 @@ import "./StoriaCalmLanding.css";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
-const MANIFESTO_WORDS = [
-  "Loratone",
-  "helps",
-  "children",
-  "strengthen",
-  "reading,",
-  "speech,",
-  "and",
-  "language",
-  "skills",
-  "through",
-  "stories",
-  "they",
-  "can",
-  "hear,",
-  "feel,",
-  "and",
-  { text: "follow.", highlight: true },
-];
+// Last word renders highlighted.
+const MANIFESTO = {
+  about:
+    "Loratone helps children strengthen reading, speech, and language skills through stories they can hear, feel, and follow.",
+  creators:
+    "You draw the page. Loratone gives it a voice, a soundtrack, and sound effects, so kids hear your story the way it plays in your head.",
+};
 
 const VALUES = [
   {
@@ -175,6 +163,9 @@ const WEB_APP_URL = "https://app.loratone.com/#/intro";
 const TRY_IT_URL = "https://app.loratone.com/book/54?src=feel";
 const IOS_URL = "https://apps.apple.com/us/app/storia-kids/id6759848322";
 const CONTACT_EMAIL = "hello@loratone.kids";
+// Studio sign-in doubles as creator signup (/api/creators/join promotes new users to author).
+const STUDIO_URL = "/admin/login";
+const HAT_TRICKSTER_URL = "https://app.loratone.com/book/77?src=creators";
 
 type SpotlightStatus = "in-development" | "coming-soon" | "available";
 
@@ -197,6 +188,7 @@ const SPOTLIGHT: {
     src: "/storia-landing/hat-trickster-spread.webp",
     alt: "Hat Trickster cover and an inside page: a girl in a white bunny-eared hat leaps across a blue sky with the hat's long ears streaming behind her; inside, she dashes past a desk, a classmate stares in surprise, and the stretchy ears snatch a skateboard as she tumbles.",
   },
+  readHref: HAT_TRICKSTER_URL,
   band: "sun",
 };
 
@@ -222,19 +214,150 @@ const START_PATHS = [
     },
   },
   {
-    heading: "Authors and partners",
-    body: "Have a story, an event, or a program that fits? We'd like to hear about it.",
-    link: {
-      label: "Contact us about partnering",
-      href: `mailto:${CONTACT_EMAIL}?subject=Partnering%20with%20Loratone`,
-      external: false,
-    },
+    heading: "Authors and artists",
+    body: "Have a comic, manga, or picture book? Give it narration and a soundtrack in Loratone Studio.",
+    link: { label: "See how creators publish", href: "/", external: false },
   },
 ];
 
-export default function StoriaCalmLanding({ books }: {
+const CREATOR_START_PATHS = [
+  {
+    heading: "Comic artists and authors",
+    body: "Sign in to Loratone Studio with Google or email and start your first book.",
+    link: { label: "Open Loratone Studio", href: STUDIO_URL, external: false },
+  },
+  START_PATHS[0],
+  START_PATHS[1],
+];
+
+type Step = { eyebrow: string; title: string; body: string; screen: 0 | 1; shot?: { src: string; alt: string } };
+
+const LIBRARY_SHOT = { src: "/storia-landing/app-library.png", alt: "Story library screen" };
+const READING_SHOT = { src: "/storia-landing/app-reading.png", alt: "Reading screen with narration" };
+
+// screen = which phone screenshot the sticky phone shows (0 library, 1 reading).
+const STEPS: Record<LandingVariant, Step[]> = {
+  about: [
+    {
+      eyebrow: "01 · Choose",
+      title: "A library laid out like a map.",
+      body: "Kids wander a hand-drawn story world and pick tales by mood, length, or hero. A growing library of stories is live now, with more coming soon.",
+      screen: 0,
+      shot: LIBRARY_SHOT,
+    },
+    {
+      eyebrow: "02 · Listen",
+      title: "Warm narration. Page by page.",
+      body: "Every story includes warm, expressive narration, with pauses, rhythm, and care. Kids can read along or simply listen.",
+      screen: 1,
+      shot: READING_SHOT,
+    },
+    {
+      eyebrow: "03 · Feel",
+      title: "Soundscapes that bring it close.",
+      body: "A custom audio bed under each page — rain, footsteps, wind in the trees — composed to match the moment.",
+      // ponytail: soundscapes has no screenshot yet, stays on the reading screen
+      screen: 1,
+    },
+  ],
+  creators: [
+    {
+      eyebrow: "01 · Draw",
+      title: "Bring the pages you already made.",
+      body: "Upload finished comic pages, manga spreads, or picture-book art to Loratone Studio, then type your words right onto the page.",
+      screen: 1,
+    },
+    {
+      eyebrow: "02 · Voice",
+      title: "Read it in your own voice.",
+      body: "Record narration page by page on your phone or laptop. Every word lights up as it's read, so kids can follow along.",
+      screen: 1,
+      shot: READING_SHOT,
+    },
+    {
+      eyebrow: "03 · Score",
+      title: "Give every page a soundtrack.",
+      body: "Music under each scene, and sound effects pinned to the exact word that sets them off: the slam, the whoosh, the wind in the trees.",
+      screen: 1,
+    },
+    {
+      eyebrow: "04 · Publish",
+      title: "Kids find it on the shelf.",
+      body: "Submit when you're ready. We review every book, because our readers are kids, and then it goes live on iPad and the web.",
+      screen: 0,
+      shot: LIBRARY_SHOT,
+    },
+  ],
+};
+
+// ponytail: draft answers. "Free" and "you keep ownership" must match the Creator Terms before this ships.
+const CREATOR_FAQ = [
+  {
+    q: "What does it cost?",
+    a: "Nothing. Making a book in Loratone Studio and publishing it to the library is free.",
+  },
+  {
+    q: "Who owns my story and art?",
+    a: "You do. Publishing on Loratone doesn't transfer your rights. Our Creator Terms are on the way; email us if you want to talk them through before you publish.",
+  },
+  {
+    q: "What kinds of books fit?",
+    a: "Comics, manga, webtoon-style strips, and picture books for young readers. Every book is reviewed before it goes live, because our readers are kids.",
+  },
+  {
+    q: "Do I need audio skills?",
+    a: "No. If you can record a voice memo, you can narrate your book. Studio lines each word up with your recording so it lights up as it's read.",
+  },
+  {
+    q: "Does Loratone use AI on my book?",
+    a: "Creator accounts don't use AI generation. The art is yours and the voice is yours.",
+  },
+];
+
+const FEATURED_BY = ["Tulane Innovation Institute", "The Posse Foundation", "Equitech Futures", "Tulane News", "ALTA 2026"];
+
+const HERO: Record<
+  LandingVariant,
+  {
+    eyebrow: string;
+    title: string;
+    sub: string;
+    primary: { label: string; href: string; external: boolean };
+    secondary: { label: string; href: string; external: boolean };
+    photo: { src: string; alt: string };
+  }
+> = {
+  about: {
+    eyebrow: "For all kids and reluctant readers · Made in New Orleans",
+    title: "Loratone",
+    sub: "Books that sound amazing",
+    primary: { label: "Download on iOS", href: IOS_URL, external: true },
+    secondary: { label: "Web version", href: WEB_APP_URL, external: true },
+    photo: { src: "/storia-landing/kid-ipad.jpg", alt: "A child reading a Loratone storybook on a tablet" },
+  },
+  creators: {
+    eyebrow: "For comic artists, mangaka, and picture-book authors",
+    title: "Your comic, with a soundtrack.",
+    sub: "Narration, music, and sound effects on every page, for kids reading on iPad and the web.",
+    primary: { label: "Bring your comic", href: STUDIO_URL, external: false },
+    secondary: { label: "Hear a comic", href: HAT_TRICKSTER_URL, external: true },
+    photo: { src: "/storia-landing/hat-trickster-cover.webp", alt: "Cover of Hat Trickster, a comic on Loratone" },
+  },
+};
+
+const externalProps = (external: boolean) =>
+  external ? { target: "_blank", rel: "noopener noreferrer" } : {};
+
+export type LandingVariant = "creators" | "about";
+
+export default function StoriaCalmLanding({ books, variant }: {
   books: { title: string; meta: string; cover: string }[];
+  variant: LandingVariant;
 }) {
+  const creators = variant === "creators";
+  const hero = HERO[variant];
+  const steps = STEPS[variant];
+  const manifestoWords = MANIFESTO[variant].split(" ");
   const rootRef = useRef<HTMLDivElement | null>(null);
   const heroTitleRef = useRef<HTMLHeadingElement | null>(null);
   const primaryCtaRef = useRef<HTMLAnchorElement | null>(null);
@@ -393,7 +516,7 @@ export default function StoriaCalmLanding({ books }: {
         );
       }
 
-      const steps = gsap.utils.toArray<HTMLElement>(".pin-step");
+      const pinSteps = gsap.utils.toArray<HTMLElement>(".pin-step");
       const screens = gsap.utils.toArray<HTMLElement>(".phone-screen");
       const setScreen = (activeIndex: number) => {
         screens.forEach((screen, index) => {
@@ -402,14 +525,14 @@ export default function StoriaCalmLanding({ books }: {
       };
       setScreen(0);
 
-      steps.forEach((step, index) => {
+      pinSteps.forEach((step) => {
+        const screen = Number(step.dataset.screen ?? 0);
         ScrollTrigger.create({
           trigger: step,
           start: "top 55%",
           end: "bottom 55%",
-          // ponytail: step 03 (soundscapes) has no screenshot yet, stays on the reading screen
-          onEnter: () => setScreen(Math.min(index, screens.length - 1)),
-          onEnterBack: () => setScreen(Math.min(index, screens.length - 1)),
+          onEnter: () => setScreen(screen),
+          onEnterBack: () => setScreen(screen),
         });
 
         if (reduceMotion) return;
@@ -441,6 +564,9 @@ export default function StoriaCalmLanding({ books }: {
         });
       });
 
+      const has = (selector: string) => Boolean(root.querySelector(selector));
+      const missionMedia = gsap.matchMedia();
+      if (has(".mission-section")) {
       gsap.to(".mission-intro.reveal", {
         opacity: 1,
         y: 0,
@@ -449,7 +575,6 @@ export default function StoriaCalmLanding({ books }: {
         scrollTrigger: { trigger: ".mission-section", start: "top 80%" },
       });
 
-      const missionMedia = gsap.matchMedia();
       missionMedia.add(
         {
           pinned: "(min-width: 800px) and (prefers-reduced-motion: no-preference)",
@@ -496,6 +621,7 @@ export default function StoriaCalmLanding({ books }: {
           }
         }
       );
+      }
 
       gsap.to(".stories-head .reveal", {
         opacity: 1,
@@ -515,7 +641,7 @@ export default function StoriaCalmLanding({ books }: {
         scrollTrigger: { trigger: ".stories-rail", start: "top 85%" },
       });
 
-      gsap.to(".values .reveal", {
+      if (has(".values")) gsap.to(".values .reveal", {
         opacity: 1,
         y: 0,
         duration: 0.9,
@@ -524,7 +650,7 @@ export default function StoriaCalmLanding({ books }: {
         scrollTrigger: { trigger: ".values", start: "top 80%" },
       });
 
-      gsap.to(".news .reveal", {
+      if (has(".news")) gsap.to(".news .reveal", {
         opacity: 1,
         y: 0,
         duration: 0.9,
@@ -694,29 +820,31 @@ export default function StoriaCalmLanding({ books }: {
       <main id="top">
         <section className="hero">
           <div className="hero-inner">
-            <p className="eyebrow reveal">For all kids and reluctant readers · Made in New Orleans</p>
-            <h1 ref={heroTitleRef} className="hero-title" aria-label="Loratone">
-              Loratone
+            <p className="eyebrow reveal">{hero.eyebrow}</p>
+            <h1
+              ref={heroTitleRef}
+              className={creators ? "hero-title hero-title-long" : "hero-title"}
+              aria-label={hero.title}
+            >
+              {hero.title}
             </h1>
-            <p className="hero-sub">Books that sound amazing</p>
+            <p className="hero-sub">{hero.sub}</p>
             <div className="actions reveal">
               <a
                 ref={primaryCtaRef}
                 className="btn btn-primary"
-                href={IOS_URL}
-                target="_blank"
-                rel="noopener noreferrer"
+                href={hero.primary.href}
+                {...externalProps(hero.primary.external)}
               >
-                Download on iOS
+                {hero.primary.label}
               </a>
               <a
                 ref={secondaryCtaRef}
                 className="btn btn-ghost"
-                href={WEB_APP_URL}
-                target="_blank"
-                rel="noopener noreferrer"
+                href={hero.secondary.href}
+                {...externalProps(hero.secondary.external)}
               >
-                Web version
+                {hero.secondary.label}
               </a>
             </div>
           </div>
@@ -733,8 +861,8 @@ export default function StoriaCalmLanding({ books }: {
             </div>
             <div className="hero-photo-card">
               <Image
-                src="/storia-landing/kid-ipad.jpg"
-                alt="A child reading a Loratone storybook on a tablet"
+                src={hero.photo.src}
+                alt={hero.photo.alt}
                 fill
                 priority
                 sizes="(max-width: 900px) 116px, 13vw"
@@ -745,20 +873,11 @@ export default function StoriaCalmLanding({ books }: {
 
         <section className="manifesto">
           <p className="manifesto-text">
-            {MANIFESTO_WORDS.map((word, index) => {
-              if (typeof word === "string") {
-                return (
-                  <span key={index} className="m-word">
-                    {word}
-                  </span>
-                );
-              }
-              return (
-                <span key={index} className="m-word hl">
-                  {word.text}
-                </span>
-              );
-            })}
+            {manifestoWords.map((word, index) => (
+              <span key={index} className={index === manifestoWords.length - 1 ? "m-word hl" : "m-word"}>
+                {word}
+              </span>
+            ))}
           </p>
         </section>
 
@@ -784,37 +903,18 @@ export default function StoriaCalmLanding({ books }: {
             </div>
             <div className="pin-right">
               <div className="pin-steps">
-                <div className="pin-step">
-                  <div className="phone pin-shot">
-                    <Image src="/storia-landing/app-library.png" alt="Story library screen" fill sizes="240px" />
+                {steps.map((step) => (
+                  <div className="pin-step" key={step.eyebrow} data-screen={step.screen}>
+                    {step.shot && (
+                      <div className="phone pin-shot">
+                        <Image src={step.shot.src} alt={step.shot.alt} fill sizes="240px" />
+                      </div>
+                    )}
+                    <p className="eyebrow">{step.eyebrow}</p>
+                    <h2>{step.title}</h2>
+                    <p>{step.body}</p>
                   </div>
-                  <p className="eyebrow">01 · Choose</p>
-                  <h2>A library laid out like a map.</h2>
-                  <p>
-                    Kids wander a hand-drawn story world and pick tales by mood,
-                    length, or hero. A growing library of stories is live now, with
-                    more coming soon.
-                  </p>
-                </div>
-                <div className="pin-step">
-                  <div className="phone pin-shot">
-                    <Image src="/storia-landing/app-reading.png" alt="Reading screen with narration" fill sizes="240px" />
-                  </div>
-                  <p className="eyebrow">02 · Listen</p>
-                  <h2>Warm narration. Page by page.</h2>
-                  <p>
-                    Every story includes warm, expressive narration, with pauses,
-                    rhythm, and care. Kids can read along or simply listen.
-                  </p>
-                </div>
-                <div className="pin-step">
-                  <p className="eyebrow">03 · Feel</p>
-                  <h2>Soundscapes that bring it close.</h2>
-                  <p>
-                    A custom audio bed under each page — rain, footsteps, wind in
-                    the trees — composed to match the moment.
-                  </p>
-                </div>
+                ))}
               </div>
             </div>
           </div>
@@ -823,10 +923,11 @@ export default function StoriaCalmLanding({ books }: {
         {/* Dec 2 handoff: first in-page invitation, paying off 03 · Feel's "wind in the trees". */}
         <section className="try-it" id="try-it" aria-labelledby="try-it-title">
           <div className="try-it-copy">
-            <p className="eyebrow">Try it</p>
-            <h2 id="try-it-title">Hear the wind for yourself.</h2>
+            <p className="eyebrow">{creators ? "Hear it" : "Try it"}</p>
+            <h2 id="try-it-title">{creators ? "Hear what a page sounds like." : "Hear the wind for yourself."}</h2>
             <p>
-              Open a page of <em>My Day at Granny&apos;s</em> and listen to the wind in the trees,
+              Open a page of <em>My Day at Granny&apos;s</em> and listen to{" "}
+              {creators ? "the narration, the music, and the wind in the trees" : "the wind in the trees"},
               right in your browser.
             </p>
           </div>
@@ -849,6 +950,8 @@ export default function StoriaCalmLanding({ books }: {
           </div>
         </section>
 
+        {!creators && (
+        <>
         <section className="people reveal-group" id="about" aria-labelledby="people-title">
           <div className="people-grid">
             <div className="people-intro">
@@ -963,6 +1066,8 @@ export default function StoriaCalmLanding({ books }: {
             </div>
           </div>
         </section>
+        </>
+        )}
 
         <section
           className={`spotlight spotlight-${SPOTLIGHT.band} reveal-group`}
@@ -977,7 +1082,9 @@ export default function StoriaCalmLanding({ books }: {
                   ? `Coming in ${SPOTLIGHT.releaseMonth}`
                   : SPOTLIGHT_STATUS_COPY[SPOTLIGHT.status].label}
               </p>
-              <p className="spotlight-kicker reveal">{SPOTLIGHT_STATUS_COPY[SPOTLIGHT.status].kicker}</p>
+              <p className="spotlight-kicker reveal">
+                {creators ? "Made in Loratone Studio" : SPOTLIGHT_STATUS_COPY[SPOTLIGHT.status].kicker}
+              </p>
               <h2 id="spotlight-title" className="reveal">{SPOTLIGHT.title}</h2>
               <p className="spotlight-intro reveal">{SPOTLIGHT.intro}</p>
               <div className="spotlight-actions reveal">
@@ -991,9 +1098,15 @@ export default function StoriaCalmLanding({ books }: {
                     {SPOTLIGHT.status === "coming-soon" ? "Get notified" : "Follow along"}
                   </Link>
                 )}
-                <a className="btn btn-outline" href={WEB_APP_URL} target="_blank" rel="noopener noreferrer">
-                  Read stories now
-                </a>
+                {creators ? (
+                  <a className="btn btn-outline" href={STUDIO_URL}>
+                    Make yours
+                  </a>
+                ) : (
+                  <a className="btn btn-outline" href={WEB_APP_URL} target="_blank" rel="noopener noreferrer">
+                    Read stories now
+                  </a>
+                )}
               </div>
             </div>
             <div className="spotlight-art reveal">
@@ -1011,14 +1124,25 @@ export default function StoriaCalmLanding({ books }: {
         <section className="stories" id="stories">
           <div className="stories-head">
             <p className="eyebrow reveal">The library</p>
-            <h2 className="reveal">A shelf that grows with them.</h2>
-            <p className="lede reveal">
-              Classics, folk tales, and originals — narrated with care. New
-              titles added each month.
-            </p>
-            <p className="stories-note reveal">
-              Preview of the current shelf — 11 titles now, with more on the way.
-            </p>
+            {creators ? (
+              <>
+                <h2 className="reveal">Your book, next to these.</h2>
+                <p className="lede reveal">
+                  Picture books, folk tales, and comics, each with narration and a soundtrack.
+                </p>
+              </>
+            ) : (
+              <>
+                <h2 className="reveal">A shelf that grows with them.</h2>
+                <p className="lede reveal">
+                  Classics, folk tales, and originals — narrated with care. New
+                  titles added each month.
+                </p>
+                <p className="stories-note reveal">
+                  Preview of the current shelf — 11 titles now, with more on the way.
+                </p>
+              </>
+            )}
           </div>
           <div className="stories-rail">
             {books.map((book) => (
@@ -1033,6 +1157,27 @@ export default function StoriaCalmLanding({ books }: {
           </div>
         </section>
 
+        {creators && (
+          <section className="faq reveal-group" id="faq" aria-labelledby="faq-title">
+            <p className="eyebrow reveal">For creators</p>
+            <h2 id="faq-title" className="reveal">Questions creators ask.</h2>
+            <div className="faq-list">
+              {CREATOR_FAQ.map((item) => (
+                <details className="faq-item reveal" key={item.q}>
+                  <summary>{item.q}</summary>
+                  <p>{item.a}</p>
+                </details>
+              ))}
+            </div>
+            <p className="featured-by reveal">
+              Featured by {FEATURED_BY.join(" · ")}.{" "}
+              <Link href="/about#press">Read the stories</Link>
+            </p>
+          </section>
+        )}
+
+        {!creators && (
+        <>
         <section className="press reveal-group" id="press" aria-labelledby="press-title">
           <h2 id="press-title" className="reveal">In the news.</h2>
           <ul className="press-partners">
@@ -1109,6 +1254,8 @@ export default function StoriaCalmLanding({ books }: {
             ))}
           </div>
         </section>
+        </>
+        )}
 
         <section className="start reveal-group" id="start" aria-labelledby="start-title">
           <Image
@@ -1121,22 +1268,27 @@ export default function StoriaCalmLanding({ books }: {
           />
           <div className="start-inner">
             <Image className="cta-mascot reveal" src="/storia-landing/mascot-full.png" alt="" width={120} height={120} />
-            <h2 id="start-title" className="reveal">Where to start.</h2>
+            <h2 id="start-title" className="reveal">{creators ? "Start your book." : "Where to start."}</h2>
             <div className="start-grid">
-              {START_PATHS.map((path) => (
+              {(creators ? CREATOR_START_PATHS : START_PATHS).map((path) => (
                 <div className="start-path reveal" key={path.heading}>
                   <h3>{path.heading}</h3>
                   <p>{path.body}</p>
-                  <a
-                    href={path.link.href}
-                    {...(path.link.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                  >
+                  <a href={path.link.href} {...externalProps(path.link.external)}>
                     {path.link.label}
                   </a>
                 </div>
               ))}
             </div>
-            <p className="fine-print reveal">Android coming soon.</p>
+            <p className="fine-print reveal">
+              {creators ? (
+                <>
+                  Questions first? Email <a href={`mailto:${CONTACT_EMAIL}?subject=Publishing%20on%20Loratone`}>{CONTACT_EMAIL}</a>.
+                </>
+              ) : (
+                "Android coming soon."
+              )}
+            </p>
           </div>
         </section>
       </main>

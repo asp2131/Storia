@@ -1821,3 +1821,67 @@
     transition: none;
   }
 }
+
+/* Creators home: longer headline than the "Loratone" wordmark */
+.storia-calm .hero h1.hero-title-long {
+  max-width: 16ch;
+  font-size: clamp(42px, 5.4vw, 84px);
+  line-height: 1;
+}
+
+/* Two-line headline + sub need the room the one-word wordmark didn't: sit above the hill art. */
+.storia-calm .hero:has(.hero-title-long) {
+  place-items: start center;
+  padding-top: clamp(110px, 16vh, 160px);
+}
+
+.storia-calm .faq {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 100px 40px 60px;
+}
+
+.storia-calm .faq h2 {
+  margin-bottom: 32px;
+  font-size: clamp(36px, 4.6vw, 64px);
+}
+
+.storia-calm .faq-item {
+  border-top: 2px solid var(--sl-ink-30);
+  padding: 22px 0;
+}
+
+.storia-calm .faq-item:last-child {
+  border-bottom: 2px solid var(--sl-ink-30);
+}
+
+.storia-calm .faq-item summary {
+  cursor: pointer;
+  font-family: var(--sl-display);
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.storia-calm .faq-item p {
+  max-width: 60ch;
+  margin: 14px 0 0;
+  color: var(--sl-ink-70);
+  font-size: 18px;
+}
+
+.storia-calm .featured-by {
+  margin-top: 40px;
+  color: var(--sl-ink-50);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.storia-calm .featured-by a {
+  color: var(--sl-accent);
+}
+
+@media (max-width: 760px) {
+  .storia-calm .faq {
+    padding: 64px 20px 40px;
+  }
+}

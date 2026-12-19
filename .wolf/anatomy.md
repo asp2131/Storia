@@ -893,7 +893,7 @@
 ## src/app/
 
 - `HomeClient.tsx` — MorphogenesisHero — renders form (~5295 tok)
-- `page.tsx` — metadata (~1161 tok)
+- `page.tsx` — home = creator pitch, StoriaCalmLanding variant="creators" (~350 tok)
 
 ## src/app/admin/
 
@@ -1199,3 +1199,11 @@
 - `public/storia-landing/loratone-app-icon-512.png` — Orange-headphones app icon used in nav + footer (~0 tok)
 - `public/storia-landing/press-tulane-innovation-institute.png`, `press-equitech-futures.png` — Approved partner logos for In the news (~0 tok)
 - `src/app/apple-icon.png`, `src/app/favicon.ico` — App icon as Apple touch icon (180) and favicon (32/16) (~0 tok)
+
+## src/app/about/
+
+- `page.tsx` — /about = former homepage, StoriaCalmLanding variant="about" (~200 tok)
+
+## src/lib/landing/
+
+- `shelf.ts` — shelfBooks(): landing shelf covers via media resolver (~900 tok)

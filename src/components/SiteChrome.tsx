@@ -10,10 +10,13 @@ const WEB_APP_URL = "https://app.loratone.com/#/intro";
 const FOOTER_TRY_URL = "https://app.loratone.com/?src=footer#/intro";
 const APP_ICON = "/storia-landing/loratone-app-icon-512.png";
 
+const STUDIO_URL = "/admin/login";
+
 const NAV_LINKS = [
   { href: "/#how", label: "How it works" },
-  { href: "/#about", label: "About us" },
-  { href: "/#start", label: "For schools & SLPs" },
+  { href: "/#faq", label: "Creator FAQ" },
+  { href: "/about", label: "About us" },
+  { href: "/about#start", label: "For schools & SLPs" },
 ];
 
 const SOCIAL_LINKS = [
@@ -59,8 +62,8 @@ export function SiteNav({ solid = false }: { solid?: boolean }) {
           <span className="nav-news-dot" aria-hidden="true" />
           What&apos;s new
         </Link>
-        <a className="cta" href={WEB_APP_URL} target="_blank" rel="noopener noreferrer">
-          Try Loratone
+        <a className="cta" href={STUDIO_URL}>
+          Start creating
         </a>
         <button
           type="button"
@@ -101,8 +104,13 @@ export function SiteNav({ solid = false }: { solid?: boolean }) {
             </Link>
           </li>
           <li>
+            <a href={STUDIO_URL} onClick={closeMenu}>
+              Start creating
+            </a>
+          </li>
+          <li>
             <a href={WEB_APP_URL} target="_blank" rel="noopener noreferrer" onClick={closeMenu}>
-              Try Loratone
+              Read stories
             </a>
           </li>
           {SOCIAL_LINKS.map(({ href, label }) => (
@@ -127,6 +135,7 @@ export function SiteFooter() {
           © 2026 Krish Sounds LLC · Made in New Orleans
         </span>
         <div className="footer-links">
+          <Link href="/about">About us</Link>
           <Link href="/whats-new">What&apos;s new</Link>
           <Link href="/privacy-policy">Privacy</Link>
           <a href="mailto:hello@loratone.kids">Contact</a>
