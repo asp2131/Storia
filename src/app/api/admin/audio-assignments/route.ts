@@ -1,27 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
 import { prisma } from "@/lib/prisma";
-import { extractStoragePath } from "@/lib/elevenlabs";
+import { removeMedia, storagePathFromUrl } from "@/lib/media/store";
 import {
   assertBookAccess,
   assertPageAccess,
   requireStudio,
 } from "@/lib/admin-auth";
-
-const supabaseUrl =
-  process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "";
-const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
-const bucket =
-  process.env.SUPABASE_STORAGE_BUCKET ||
-  process.env.NEXT_PUBLIC_SUPABASE_STORAGE_BUCKET ||
-  "storia-storage";
-
-function buildSupabaseClient() {
-  if (!supabaseUrl || !serviceRoleKey) return null;
-  return createClient(supabaseUrl, serviceRoleKey, {
-    auth: { persistSession: false },
-  });
-}
 
 export async function POST(request: NextRequest) {
   const authResult = await requireStudio();
@@ -209,21 +193,8 @@ export async function GET(request: NextRequest) {
  * Delete Storage files from their public URLs (best-effort, won't fail the request).
  */
 async function deleteStorageFiles(urls: string[]) {
-  const supabase = buildSupabaseClient();
-  if (!supabase) return;
-
-  const paths = urls
-    .map((u) => extractStoragePath(u, bucket))
-    .filter((p): p is string => !!p);
-
-  if (paths.length > 0) {
-    const { error } = await supabase.storage.from(bucket).remove(paths);
-    if (error) {
-      console.warn(`[audio assignments] Storage cleanup warning: ${error.message}`);
-    } else {
-      console.log(`[audio assignments] Deleted ${paths.length} file(s) from storage`);
-    }
-  }
+  const paths = urls.map(storagePathFromUrl).filter((p): p is string => !!p);
+  await removeMedia(paths);
 }
 
 /**

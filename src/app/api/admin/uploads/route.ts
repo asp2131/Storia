@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { assertBookAccess, requireStudio } from "@/lib/admin-auth";
+import { putMedia } from "@/lib/media/store";
 
 const supabaseUrl =
   process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "";
@@ -74,37 +75,22 @@ export async function POST(request: NextRequest) {
       filePath = `books/temp/${timestamp}_${random}.${ext}`;
     }
 
-    const bucket =
-      process.env.SUPABASE_STORAGE_BUCKET ||
-      process.env.NEXT_PUBLIC_SUPABASE_STORAGE_BUCKET ||
-      "storia-storage";
-
-    // Convert File to ArrayBuffer then to Buffer for upload
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
-    const { error: uploadError } = await supabase.storage
-      .from(bucket)
-      .upload(filePath, buffer, {
-        contentType: file.type,
-        upsert: false,
-      });
-
-    if (uploadError) {
+    let url: string;
+    try {
+      url = await putMedia(filePath, buffer, file.type);
+    } catch (uploadError) {
       console.error("[uploads] Failed to upload:", uploadError);
       return NextResponse.json(
-        { error: uploadError.message || "Failed to upload file." },
+        { error: "Failed to upload file." },
         { status: 500 }
       );
     }
 
-    // Get public URL
-    const { data: urlData } = supabase.storage
-      .from(bucket)
-      .getPublicUrl(filePath);
-
     return NextResponse.json({
-      url: urlData.publicUrl,
+      url,
       path: filePath,
     });
   } catch (error) {

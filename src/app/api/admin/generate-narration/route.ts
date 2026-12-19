@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { aiAdminOnly, assertBookAccess, requireStudio } from "@/lib/admin-auth";
 import { createClient } from "@supabase/supabase-js";
+import { putMedia } from "@/lib/media/store";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import {
@@ -177,24 +178,18 @@ export async function POST(request: NextRequest) {
       process.env.NEXT_PUBLIC_SUPABASE_STORAGE_BUCKET ||
       "storia-storage";
 
-    const { error: uploadError } = await supabase.storage
-      .from(bucket)
-      .upload(filePath, audioBuffer, {
-        contentType,
-        upsert: false,
-      });
-
-    if (uploadError) {
+    let audioUrl: string;
+    try {
+      audioUrl = await putMedia(filePath, audioBuffer, contentType, { supabase });
+    } catch (uploadError) {
       console.error("[generate-narration] Upload error:", uploadError);
       return NextResponse.json(
-        { error: uploadError.message || "Failed to upload audio." },
+        { error: "Failed to upload audio." },
         { status: 500 }
       );
     }
 
-    const { data: urlData } = supabase.storage.from(bucket).getPublicUrl(filePath);
-
-    console.log(`[generate-narration] Uploaded to: ${urlData.publicUrl}`);
+    console.log(`[generate-narration] Uploaded to: ${audioUrl}`);
 
     const generatedWordTimestamps = narrationResult.wordTimestamps || [];
     console.log(
@@ -236,26 +231,18 @@ export async function POST(request: NextRequest) {
       const timestampsPath = filePath.replace(`.${ext}`, "_timestamps.json");
       const timestampsBuffer = Buffer.from(JSON.stringify(finalTimestamps));
 
-      const { error: timestampsUploadError } = await supabase.storage
-        .from(bucket)
-        .upload(timestampsPath, timestampsBuffer, {
-          contentType: "application/json",
+      try {
+        timestampsUrl = await putMedia(timestampsPath, timestampsBuffer, "application/json", {
           upsert: true,
+          supabase,
         });
-
-      if (timestampsUploadError) {
+        console.log(
+          `[generate-narration] Timestamps uploaded to storage: ${timestampsUrl}`
+        );
+      } catch (timestampsUploadError) {
         console.error(
           `[generate-narration] Failed to upload timestamps to storage:`,
           timestampsUploadError
-        );
-      } else {
-        const { data: timestampsUrlData } = supabase.storage
-          .from(bucket)
-          .getPublicUrl(timestampsPath);
-
-        timestampsUrl = timestampsUrlData.publicUrl;
-        console.log(
-          `[generate-narration] Timestamps uploaded to storage: ${timestampsUrl}`
         );
       }
     }
@@ -324,7 +311,7 @@ export async function POST(request: NextRequest) {
           page_number: pageNumber,
         },
         data: {
-          narration_url: urlData.publicUrl,
+          narration_url: audioUrl,
           narration_timestamps: finalTimestamps as Prisma.InputJsonValue,
           word_pronunciations: pronunciationMapToStore as Prisma.InputJsonValue,
           updated_at: now,
@@ -343,7 +330,7 @@ export async function POST(request: NextRequest) {
           data: {
             book_id: bookIdBigInt,
             page_number: pageNumber,
-            narration_url: urlData.publicUrl,
+            narration_url: audioUrl,
             narration_timestamps: finalTimestamps as Prisma.InputJsonValue,
             word_pronunciations: pronunciationMapToStore as Prisma.InputJsonValue,
             inserted_at: now,
@@ -360,7 +347,7 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json({
-      url: urlData.publicUrl,
+      url: audioUrl,
       path: filePath,
       timestampsUrl,
       wordTimestamps: finalTimestamps,
